@@ -1,9 +1,14 @@
-CREATE SCHEMA IF NOT EXISTS clinica;
+DROP SCHEMA IF EXISTS clinica CASCADE;
+CREATE SCHEMA clinica;
 SET search_path TO clinica, public;
+
+CREATE SEQUENCE seq_folio_paciente START 1;
+CREATE SEQUENCE seq_folio_cita START 1;
+CREATE SEQUENCE seq_num_empleado START 1;
 
 CREATE TABLE personal (
     id_personal INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    num_empleado VARCHAR(20) NOT NULL UNIQUE,
+    num_empleado VARCHAR(20) NOT NULL UNIQUE DEFAULT 'EMP-' || LPAD(nextval('seq_num_empleado')::TEXT, 3, '0'),
     nombre VARCHAR(80) NOT NULL,
     primer_apellido VARCHAR(60) NOT NULL,
     segundo_apellido VARCHAR(60),
@@ -26,7 +31,7 @@ CREATE TABLE usuarios (
 
 CREATE TABLE pacientes (
     id_paciente INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    folio VARCHAR(12) NOT NULL UNIQUE,
+    folio VARCHAR(12) NOT NULL UNIQUE DEFAULT 'PAC-' || LPAD(nextval('seq_folio_paciente')::TEXT, 6, '0'),
     nombre VARCHAR(80) NOT NULL,
     primer_apellido VARCHAR(60) NOT NULL,
     segundo_apellido VARCHAR(60) CHECK (segundo_apellido IS NULL OR segundo_apellido <> ''),
@@ -106,7 +111,7 @@ CREATE TABLE horarios_personal (
 
 CREATE TABLE citas (
     id_cita INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    folio VARCHAR(12) NOT NULL UNIQUE,
+    folio VARCHAR(12) NOT NULL UNIQUE DEFAULT 'CIT-' || LPAD(nextval('seq_folio_cita')::TEXT, 6, '0'),
     id_paciente INT NOT NULL,
     id_personal INT NOT NULL,
     id_servicio INT NOT NULL,
