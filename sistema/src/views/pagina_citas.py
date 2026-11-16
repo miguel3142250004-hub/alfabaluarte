@@ -10,3 +10,4 @@ class PaginaCitas(PaginaBase):
             "Agenda de citas",
             "Administra las citas y consulta qué paciente atenderá cada especialista.",
         ).grid(row=0, column=0, sticky="ew", pady=(0, 22))
+        

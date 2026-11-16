@@ -6,6 +6,8 @@ este va ser como el header de todo el proyecto es un"
 
 import tkinter as tk
 from src.views.theme import COLORES
+from src.views.components.boton import Boton
+
 
 class Cabecera(tk.Frame):
 
@@ -14,7 +16,7 @@ class Cabecera(tk.Frame):
 #tipo es la caja principal de la cabecera y en la barra lateral
 #era la caja principal donde se guarda todo lo de la barra lateral
 #esto para que ps chat, todo este guardado es como si fueran objetos justamebnte XDXDXdDxdX
-    def __init__(self, padre, rol = "ADMINISTRACION", usuario ="Usuario Administrador"):
+    def __init__(self, padre, usuario, al_cerrar_sesion):
         super().__init__(
             padre, bg=COLORES["blanco"], height=76,
             highlightbackground=COLORES["borde"], highlightthickness=1,
@@ -50,13 +52,17 @@ class Cabecera(tk.Frame):
         derecha.grid(row=0, column=1, sticky="e", padx=28) #"e" es de este agora osea deresha
 
         tk.Label(
-            derecha, text=rol,
+            derecha, text=usuario.etiqueta_rol,
             bg=COLORES["turquesa_claro"], fg="#137D72",
             font=("Arial", 8, "bold"), padx=12, pady=7,
         ).pack(side="left", padx=(0, 12))
         
         tk.Label(
-            derecha, text=usuario,
+            derecha, text=usuario.nombre_completo,
             bg=COLORES["blanco"], fg=COLORES["texto"],
             font=("Arial", 9, "bold"),
         ).pack(side="left")
+
+        Boton(derecha, "Cerrar sesión", al_cerrar_sesion, tipo="secundario").pack(
+            side="left", padx=(18, 0)
+        )

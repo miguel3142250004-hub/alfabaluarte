@@ -18,26 +18,33 @@ from src.views.components.cabecera import Cabecera
 from src.views.pagina_inicio import PaginaInicio
 from src.views.pagina_pacientes import PaginaPacientes
 from src.views.pagina_citas import PaginaCitas
-
+from src.views.pagina_personal import PaginaPersonal
 
 class VentanaPrincipal(tk.Tk):
 
    
     OPCIONES_MENU = [
-        ("inicio", "⌂   Inicio"),
-        ("pacientes", "◉   Pacientes"),
-        ("citas", "▦   Agenda de citas"),
+        ("inicio", "⌂   Inicio", False),
+        ("pacientes", "◉   Pacientes", False),
+        ("citas", "▦   Agenda de citas", False),
+        ("personal", "☰   Personal", True),
     ]
-
    
     PAGINAS = {
         "inicio": PaginaInicio,
         "pacientes": PaginaPacientes,
         "citas": PaginaCitas,
+        "personal": PaginaPersonal,
     }
 
-    def __init__(self):
+    def __init__(self, usuario):
         super().__init__()
+
+        self.usuario = usuario
+        self.cerro_sesion = False
+        self.opciones_permitidas = self._opciones_del_rol()
+
+
 
         self.title("Clínica Alfa Baluarte | Sistema de gestión")
         self.geometry("1360x830")
@@ -51,6 +58,15 @@ class VentanaPrincipal(tk.Tk):
         self._construir_estructura()
         self.mostrar_pagina("inicio")
 
+
+    def _opciones_del_rol(self):
+
+        return [
+            (clave, texto)
+            for clave, texto, solo_administrador in self.OPCIONES_MENU
+            if self.usuario.es_administrador or not solo_administrador
+        ]
+
     def _construir_estructura(self):
         """Arma las partes FIJAS de la ventana (las que no cambian al navegar)."""
 
@@ -60,7 +76,7 @@ class VentanaPrincipal(tk.Tk):
         self.grid_rowconfigure(0, weight=1)
 
        
-        self.barra_lateral = BarraLateral(self, self.OPCIONES_MENU, self.mostrar_pagina)
+        self.barra_lateral = BarraLateral(self, self.opciones_permitidas, self.mostrar_pagina)
         self.barra_lateral.grid(row=0, column=0, sticky="nsw")
 
        
@@ -70,7 +86,7 @@ class VentanaPrincipal(tk.Tk):
         panel.grid_columnconfigure(0, weight=1)
 
 
-        Cabecera(panel).grid(row=0, column=0, sticky="ew")
+        Cabecera(panel, self.usuario, self.cerrar_sesion).grid(row=0, column=0, sticky="ew")
 
       
         self.contenedor = tk.Frame(panel, bg=COLORES["fondo"])
@@ -87,14 +103,10 @@ class VentanaPrincipal(tk.Tk):
         ).grid(row=2, column=0, sticky="ew", padx=30, pady=(0, 12))
 
     def mostrar_pagina(self, clave):
-        """Cambia la pantalla visible. Se llama al dar clic en el menú.
 
-        Pasos:
-          1) destruir la pantalla anterior (si hay una)
-          2) crear la nueva
-          3) resaltar el botón del menú
-        """
-
+        claves_permitidas = [clave_menu for clave_menu, _ in self.opciones_permitidas]
+        if clave not in claves_permitidas:
+            return
      
         if self.pagina_actual is not None:
             self.pagina_actual.destroy()
@@ -106,3 +118,8 @@ class VentanaPrincipal(tk.Tk):
 
        
         self.barra_lateral.marcar_activo(clave)
+
+
+    def cerrar_sesion(self):
+        self.cerro_sesion = True
+        self.destroy()
