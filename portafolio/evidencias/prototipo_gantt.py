@@ -4,18 +4,14 @@ import matplotlib.dates as mdates
 
 df = pd.read_csv('datos_gantt.csv', encoding='utf-8')
 
-# 1. Leemos las únicas fechas que trae tu CSV
 df['Fecha de inicio'] = pd.to_datetime(df['Fecha de inicio'], format='%d/%m/%y')
 df['Fecha de fin'] = pd.to_datetime(df['Fecha de fin'], format='%d/%m/%y')
 
-# 2. Creamos las fechas "Reales" copiando la línea base (ya que el CSV no las trae)
 df['Fecha_Inicio_Real'] = df['Fecha de inicio'].copy()
 df['Fecha_Fin_Real'] = df['Fecha de fin'].copy()
 
-# 3. Simulamos el retraso de 5 días en la actividad A11 (para validar el código en tu exposición)
 df.loc[df['Nombre'] == 'A11', 'Fecha_Fin_Real'] += pd.Timedelta(days=5)
 
-# 4. Calculamos duraciones y desviaciones
 df['Duracion_Base'] = (df['Fecha de fin'] - df['Fecha de inicio']).dt.days + 1
 df['Duracion_Real'] = (df['Fecha_Fin_Real'] - df['Fecha_Inicio_Real']).dt.days + 1
 df['Desviacion_Dias'] = (df['Fecha_Fin_Real'] - df['Fecha de fin']).dt.days
