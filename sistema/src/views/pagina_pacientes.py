@@ -11,11 +11,14 @@ mediante una excepción (CampoVacio / DatoInvalido).
 
 import tkinter as tk
 from tkinter import ttk, messagebox
+import calendar
+from datetime import datetime
 
 from src.views.pagina_base import PaginaBase
 from src.views.theme import COLORES, FUENTES
 from src.views.components.encabezado_pagina import EncabezadoPagina
 from src.views.components.boton import Boton
+from src.views.components.entrada_texto import habilitar_borrar_por_palabra
 from src.controllers.controlador_pacientes import ControladorPacientes
 from src.exceptions.errores import CampoVacio, DatoInvalido
 
@@ -70,6 +73,7 @@ class PaginaPacientes(PaginaBase):
         self.entrada_busqueda.grid(row=0, column=0, sticky="ew", ipady=6, padx=(0, 10))
         self.entrada_busqueda.insert(0, "")
         self.entrada_busqueda.bind("<KeyRelease>", lambda e: self._cargar_tabla())
+        habilitar_borrar_por_palabra(self.entrada_busqueda)
 
         tk.Label(
             barra_busqueda,
@@ -139,15 +143,9 @@ class PaginaPacientes(PaginaBase):
         self.campo_nombre.insert(0, paciente.nombre)
         self.campo_apellidos.delete(0, tk.END)
         self.campo_apellidos.insert(0, paciente.apellidos)
-        # En "readonly" un Entry ignora delete/insert, así que primero
-        # se vuelve a "normal" para poder cambiar la fecha al pasar de
-        # un paciente a otro.
         self.campo_fecha.configure(state="normal")
         self.campo_fecha.delete(0, tk.END)
         self.campo_fecha.insert(0, paciente.fecha_nacimiento_texto)
-        self.campo_fecha.configure(
-            state="readonly"
-        )  # la fecha no se edita después de creado
         self.variable_sexo.set(paciente.sexo)
         self.campo_telefono.delete(0, tk.END)
         self.campo_telefono.insert(0, paciente.telefono)
@@ -192,9 +190,7 @@ class PaginaPacientes(PaginaBase):
 
         self.campo_nombre = self._fila_texto(interior, 2, "Nombre(s) *")
         self.campo_apellidos = self._fila_texto(interior, 4, "Apellidos *")
-        self.campo_fecha = self._fila_texto(
-            interior, 6, "Fecha de nacimiento * (dd/mm/aaaa)"
-        )
+        self.campo_fecha = self._fila_fecha(interior, 6)
 
         tk.Label(
             interior,
@@ -272,7 +268,194 @@ class PaginaPacientes(PaginaBase):
             highlightthickness=1,
         )
         entrada.grid(row=fila + 1, column=0, sticky="ew", ipady=6)
+        habilitar_borrar_por_palabra(entrada)
         return entrada
+
+    def _fila_fecha(self, padre, fila):
+        tk.Label(
+            padre,
+            text="Fecha de nacimiento * (dd/mm/aaaa)",
+            bg=COLORES["blanco"],
+            fg=COLORES["texto"],
+            font=FUENTES["etiqueta"],
+            anchor="w",
+        ).grid(row=fila, column=0, sticky="w", pady=(6, 4))
+
+        contenedor = tk.Frame(padre, bg=COLORES["blanco"])
+        contenedor.grid(row=fila + 1, column=0, sticky="ew")
+        contenedor.grid_columnconfigure(0, weight=1)
+
+        entrada = tk.Entry(
+            contenedor,
+            font=FUENTES["texto"],
+            bg=COLORES["campo"],
+            relief="flat",
+            highlightbackground=COLORES["borde"],
+            highlightthickness=1,
+        )
+        entrada.grid(row=0, column=0, sticky="ew", ipady=6, padx=(0, 8))
+        habilitar_borrar_por_palabra(entrada)
+
+        tk.Button(
+            contenedor,
+            text="Calendario",
+            command=self._abrir_calendario,
+            bg=COLORES["azul"],
+            fg=COLORES["blanco"],
+            relief="flat",
+            cursor="hand2",
+            font=FUENTES["boton"],
+            padx=10,
+        ).grid(row=0, column=1, sticky="e")
+        return entrada
+
+    def _seleccionar_fecha_calendario(self, fecha, ventana):
+        self.campo_fecha.configure(state="normal")
+        self.campo_fecha.delete(0, tk.END)
+        self.campo_fecha.insert(0, fecha.strftime("%d/%m/%Y"))
+        ventana.destroy()
+
+    @staticmethod
+    def _resolver_fecha_inicial_calendario(texto, hoy):
+        try:
+            return datetime.strptime(texto.strip(), "%d/%m/%Y").date()
+        except ValueError:
+            return hoy
+
+    def _abrir_calendario(self):
+        hoy = datetime.now().date()
+        texto_actual = self.campo_fecha.get().strip()
+        fecha_inicial = self._resolver_fecha_inicial_calendario(texto_actual, hoy)
+
+        ventana = tk.Toplevel(self)
+        ventana.title("Seleccionar fecha")
+        ventana.transient(self.winfo_toplevel())
+        ventana.grab_set()
+        ventana.resizable(False, False)
+
+        anio_actual = tk.IntVar(value=fecha_inicial.year)
+        mes_actual = tk.IntVar(value=fecha_inicial.month)
+        anio_seleccionado = tk.StringVar(value=str(fecha_inicial.year))
+
+        encabezado = tk.Frame(ventana, bg=COLORES["blanco"])
+        encabezado.pack(fill="x", padx=12, pady=(12, 6))
+
+        etiqueta_mes = tk.Label(
+            encabezado,
+            bg=COLORES["blanco"],
+            fg=COLORES["texto"],
+            font=FUENTES["subtitulo"],
+        )
+        etiqueta_mes.grid(row=0, column=1)
+
+        anios = [str(anio) for anio in range(hoy.year, 1899, -1)]
+        combo_anio = ttk.Combobox(
+            encabezado,
+            textvariable=anio_seleccionado,
+            values=anios,
+            state="readonly",
+            width=6,
+        )
+        combo_anio.grid(row=0, column=2, padx=(6, 0))
+
+        dias = tk.Frame(ventana, bg=COLORES["blanco"])
+        dias.pack(padx=12, pady=(0, 12))
+
+        def dibujar_mes():
+            for widget in dias.winfo_children():
+                widget.destroy()
+
+            anio = anio_actual.get()
+            mes = mes_actual.get()
+            etiqueta_mes.configure(
+                text=f"{calendar.month_name[mes]} {anio}"
+            )
+
+            nombres = ("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom")
+            for indice, nombre in enumerate(nombres):
+                tk.Label(
+                    dias,
+                    text=nombre,
+                    width=5,
+                    bg=COLORES["blanco"],
+                    fg=COLORES["texto_secundario"],
+                    font=("Arial", 9, "bold"),
+                ).grid(row=0, column=indice, padx=2, pady=2)
+
+            for semana, dias_semana in enumerate(
+                calendar.Calendar(firstweekday=0).monthdayscalendar(anio, mes),
+                start=1,
+            ):
+                for columna, dia in enumerate(dias_semana):
+                    if dia == 0:
+                        continue
+                    fecha = datetime(anio, mes, dia).date()
+                    boton = tk.Button(
+                        dias,
+                        text=str(dia),
+                        width=5,
+                        relief="flat",
+                        cursor="hand2",
+                        bg=(
+                            COLORES["azul"]
+                            if fecha == fecha_inicial
+                            else COLORES["blanco"]
+                        ),
+                        fg=(
+                            COLORES["blanco"]
+                            if fecha == fecha_inicial
+                            else COLORES["texto"]
+                        ),
+                        command=lambda valor=fecha: seleccionar(valor),
+                    )
+                    boton.grid(row=semana, column=columna, padx=2, pady=2)
+
+        def cambiar_mes(cantidad):
+            mes = mes_actual.get() + cantidad
+            anio = anio_actual.get()
+            if mes < 1:
+                mes = 12
+                anio -= 1
+            elif mes > 12:
+                mes = 1
+                anio += 1
+            mes_actual.set(mes)
+            anio_actual.set(anio)
+            anio_seleccionado.set(str(anio))
+            dibujar_mes()
+
+        def cambiar_anio(_evento):
+            try:
+                anio = int(anio_seleccionado.get())
+            except ValueError:
+                return
+            anio_actual.set(anio)
+            dibujar_mes()
+
+        def seleccionar(fecha):
+            self._seleccionar_fecha_calendario(fecha, ventana)
+
+        tk.Button(
+            encabezado,
+            text="<",
+            command=lambda: cambiar_mes(-1),
+            width=3,
+            relief="flat",
+        ).grid(row=0, column=0)
+        tk.Button(
+            encabezado,
+            text=">",
+            command=lambda: cambiar_mes(1),
+            width=3,
+            relief="flat",
+        ).grid(row=0, column=3)
+        combo_anio.bind("<<ComboboxSelected>>", cambiar_anio)
+        encabezado.grid_columnconfigure(0, weight=1)
+        encabezado.grid_columnconfigure(1, weight=2)
+        encabezado.grid_columnconfigure(2, weight=1)
+        encabezado.grid_columnconfigure(3, weight=1)
+
+        dibujar_mes()
 
     # ---------------- acciones ----------------
 
@@ -302,6 +485,18 @@ class PaginaPacientes(PaginaBase):
 
         try:
             if self.id_seleccionado is None:
+                self.controlador.validar_registro(
+                    nombre,
+                    apellidos,
+                    fecha_texto,
+                    telefono,
+                )
+                confirmar = messagebox.askyesno(
+                    "Confirmar registro",
+                    "¿Estás seguro de que quieres agregar al paciente?",
+                )
+                if not confirmar:
+                    return
                 self.controlador.registrar_paciente(
                     nombre,
                     apellidos,
@@ -317,12 +512,25 @@ class PaginaPacientes(PaginaBase):
                     "Paciente registrado correctamente.", COLORES["verde"]
                 )
             else:
+                self.controlador.validar_actualizacion(
+                    nombre,
+                    apellidos,
+                    telefono,
+                    fecha_texto,
+                )
+                confirmar = messagebox.askyesno(
+                    "Confirmar actualización",
+                    "¿Estás seguro de que quieres actualizar al paciente?",
+                )
+                if not confirmar:
+                    return
                 self.controlador.actualizar_paciente(
                     self.id_seleccionado,
                     nombre,
                     apellidos,
                     telefono,
                     correo,
+                    fecha_texto,
                 )
                 self._mostrar_mensaje(
                     "Paciente actualizado. Los cambios se guardaron correctamente.",

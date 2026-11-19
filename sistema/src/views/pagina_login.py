@@ -4,6 +4,7 @@ from pathlib import Path
 from src.exceptions.errores import CampoVacio, ErorDeAplicacion
 from src.views.theme import COLORES, FUENTES, configurar_estilos
 from src.views.components.boton import Boton
+from src.views.components.entrada_texto import habilitar_borrar_por_palabra
 
 class VentanaLogin(tk.Tk):
 
@@ -179,6 +180,7 @@ class VentanaLogin(tk.Tk):
             show="•" if es_clave else "",
         )
         entrada.pack(side="left", fill="x", expand=True, ipady=9, padx=(12, 0))
+        habilitar_borrar_por_palabra(entrada)
 
 
         entrada.bind("<FocusIn>", lambda evento: marco.configure(highlightbackground=COLORES["turquesa"]))

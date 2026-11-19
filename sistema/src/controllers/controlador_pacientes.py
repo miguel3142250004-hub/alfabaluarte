@@ -56,6 +56,26 @@ class ControladorPacientes:
             raise DatoInvalido("El teléfono debe tener exactamente 10 dígitos.")
         return self._fecha_desde_texto(fecha_texto)
 
+    def validar_registro(self, nombre, apellidos, fecha_texto, telefono):
+        fecha_nacimiento = self._validar_formulario(
+            nombre, apellidos, fecha_texto, telefono
+        )
+        if self.repositorio.existe_duplicado(
+            nombre.strip(), apellidos.strip(), fecha_nacimiento
+        ):
+            raise DatoInvalido(
+                "Ya existe un paciente con ese nombre y esa fecha de nacimiento."
+            )
+
+    def validar_actualizacion(self, nombre, apellidos, telefono, fecha_texto=None):
+        self._validar_nombre(nombre, apellidos)
+        if telefono.strip() and not self._telefono_valido(telefono.strip()):
+            raise DatoInvalido("El teléfono debe tener exactamente 10 dígitos.")
+        if fecha_texto is not None:
+            if not fecha_texto.strip():
+                raise CampoVacio("fecha de nacimiento")
+            return self._fecha_desde_texto(fecha_texto)
+
     # ---------- operaciones ----------
 
     def listar_pacientes(self, filtro=""):
@@ -84,16 +104,25 @@ class ControladorPacientes:
         except PacienteDuplicadoError as error:
             raise DatoInvalido(str(error))
 
-    def actualizar_paciente(self, id_paciente, nombre, apellidos, telefono, correo=""):
-        self._validar_nombre(nombre, apellidos)
-        if telefono.strip() and not self._telefono_valido(telefono.strip()):
-            raise DatoInvalido("El teléfono debe tener exactamente 10 dígitos.")
+    def actualizar_paciente(
+        self,
+        id_paciente,
+        nombre,
+        apellidos,
+        telefono,
+        correo="",
+        fecha_texto=None,
+    ):
+        fecha_nacimiento = self.validar_actualizacion(
+            nombre, apellidos, telefono, fecha_texto
+        )
         return self.repositorio.actualizar(
             id_paciente,
             nombre.strip(),
             apellidos.strip(),
             telefono.strip(),
             correo.strip(),
+            fecha_nacimiento,
         )
 
     def dar_de_baja_paciente(self, id_paciente):

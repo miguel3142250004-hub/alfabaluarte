@@ -91,7 +91,14 @@ class Paciente:
     def reactivar(self):
         self.__estatus = "activo"
 
-    def actualizar_datos(self, nombre=None, apellidos=None, telefono=None, correo=None):
+    def actualizar_datos(
+        self,
+        nombre=None,
+        apellidos=None,
+        telefono=None,
+        correo=None,
+        fecha_nacimiento=None,
+    ):
         if nombre:
             self.__nombre = nombre
         if apellidos:
@@ -100,3 +107,5 @@ class Paciente:
             self.__telefono = telefono
         if correo is not None:
             self.__correo = correo
+        if fecha_nacimiento is not None:
+            self.__fecha_nacimiento = fecha_nacimiento

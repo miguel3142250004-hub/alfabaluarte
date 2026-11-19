@@ -104,12 +104,24 @@ class RepositorioPacientes:
         return paciente
 
     def actualizar(
-        self, id_paciente, nombre=None, apellidos=None, telefono=None, correo=None
+        self,
+        id_paciente,
+        nombre=None,
+        apellidos=None,
+        telefono=None,
+        correo=None,
+        fecha_nacimiento=None,
     ):
         paciente = self.buscar_por_id(id_paciente)
         if paciente is None:
             return None
-        paciente.actualizar_datos(nombre, apellidos, telefono, correo)
+        paciente.actualizar_datos(
+            nombre,
+            apellidos,
+            telefono,
+            correo,
+            fecha_nacimiento,
+        )
         return paciente
 
     def dar_de_baja(self, id_paciente):
