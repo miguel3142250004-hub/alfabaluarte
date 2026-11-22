@@ -9,25 +9,22 @@ vista nunca valida nada por su cuenta.
 """
 
 from datetime import datetime, timedelta
-
 from src.exceptions.errores import CampoVacio, DatoInvalido
-from src.repositories.repositorio_citas import RepositorioCitas, TraslapeDeHorarioError
-from src.repositories.repositorio_servicios import RepositorioServicios
-
-# Mismo repositorio que ya usa el módulo de Pacientes: así Agenda muestra
-# siempre la misma lista de pacientes, sin duplicar datos.
-from src.repositories.repositorio_pacientes import RepositorioPacientes
-from src.repositories.repositorio_personal import RepositorioPersonal
-
+from src.config.repositorios import (
+    repositorio_citas,
+    repositorio_pacientes,
+    repositorio_personal,
+    repositorio_servicios,
+)
+from src.repositories.repositorio_citas import TraslapeDeHorarioError
 
 class ControladorCitas:
 
     def __init__(self):
-        self.repositorio = RepositorioCitas()
-        self.repositorio_servicios = RepositorioServicios()
-        self.repositorio_pacientes = RepositorioPacientes()
-        self.repositorio_personal = RepositorioPersonal()
-
+        self.repositorio = repositorio_citas
+        self.repositorio_servicios = repositorio_servicios
+        self.repositorio_pacientes = repositorio_pacientes
+        self.repositorio_personal = repositorio_personal
     # ---------- datos para los combos de la vista ----------
 
     def listar_pacientes(self):
