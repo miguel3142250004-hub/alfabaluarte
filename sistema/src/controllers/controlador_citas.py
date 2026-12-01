@@ -18,6 +18,9 @@ from src.config.repositorios import (
 )
 from src.repositories.repositorio_citas import TraslapeDeHorarioError
 
+# Puestos que NO atienden pacientes: no aparecen como "profesional".
+PUESTOS_SIN_AGENDA = ("Administración", "Recepción")
+
 class ControladorCitas:
 
     def __init__(self):
@@ -31,7 +34,20 @@ class ControladorCitas:
         return self.repositorio_pacientes.listar()
 
     def listar_personal(self):
-        return self.repositorio_personal.listar()
+        """Solo personal activo que atiende pacientes (no Administración
+        ni Recepción)."""
+        return [p for p in self.repositorio_personal.listar()
+                if p.puesto not in PUESTOS_SIN_AGENDA]
+
+    def nombres_para_tabla(self):
+        """Pacientes y personal INCLUYENDO bajas, para que las citas viejas
+        sigan mostrando el nombre aunque esa persona ya se haya dado de baja."""
+        pacientes = self.repositorio_pacientes.listar(incluir_bajas=True)
+        personal = self.repositorio_personal.listar(incluir_bajas=True)
+        return (
+            {p.id_paciente: p for p in pacientes},
+            {p.id_personal: p for p in personal},
+        )
 
     def listar_servicios(self):
         return self.repositorio_servicios.listar()
@@ -56,6 +72,22 @@ class ControladorCitas:
                 "Hora no válida. Usa el formato HH:MM de 24 horas, por ejemplo 09:30."
             )
 
+    @staticmethod
+    def _consultorio_desde_texto(texto):
+        """'2' -> 'Consultorio 2' (como en la BD). Vacío = sin consultorio.
+
+        Solo números del 1 al 99: así nadie puede guardar letras o
+        símbolos aunque los pegue o se salte la pantalla.
+        """
+        texto = (texto or "").strip()
+        if not texto:
+            return ""
+        if not (texto.isascii() and texto.isdigit()) or not 1 <= int(texto) <= 99:
+            raise DatoInvalido(
+                "El consultorio debe ser un número del 1 al 99, por ejemplo 2."
+            )
+        return f"Consultorio {int(texto)}"
+
     # ---------- operaciones ----------
 
     def listar_citas(self, fecha_texto=""):
@@ -71,13 +103,25 @@ class ControladorCitas:
             raise CampoVacio("paciente")
         if id_personal is None:
             raise CampoVacio("profesional")
+        if id_paciente not in {p.id_paciente for p in self.listar_pacientes()}:
+            raise DatoInvalido("El paciente elegido no existe o está dado de baja.")
+        if id_personal not in {p.id_personal for p in self.listar_personal()}:
+            raise DatoInvalido(
+                "El profesional elegido no existe, está dado de baja "
+                "o no atiende citas."
+            )
 
         servicio = self.repositorio_servicios.buscar_por_nombre(nombre_servicio)
         if servicio is None:
             raise CampoVacio("servicio")
 
+        if not (fecha_texto or "").strip():
+            raise CampoVacio("fecha")
+        if not (hora_inicio_texto or "").strip():
+            raise CampoVacio("hora de inicio")
         fecha = self._fecha_desde_texto(fecha_texto)
         hora_inicio = self._hora_desde_texto(hora_inicio_texto)
+        consultorio = self._consultorio_desde_texto(consultorio)
 
         inicio_dt = datetime.combine(fecha, hora_inicio)
         hora_fin = (inicio_dt + timedelta(minutes=servicio.duracion_minutos)).time()
@@ -85,7 +129,7 @@ class ControladorCitas:
         try:
             return self.repositorio.agregar(
                 id_paciente, id_personal, servicio.id_servicio, fecha,
-                hora_inicio, hora_fin, consultorio.strip(), modalidad,
+                hora_inicio, hora_fin, consultorio, modalidad,
             )
         except TraslapeDeHorarioError as error:
             raise DatoInvalido(str(error))

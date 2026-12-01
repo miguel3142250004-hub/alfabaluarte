@@ -19,6 +19,7 @@ from src.views.pagina_inicio import PaginaInicio
 from src.views.pagina_pacientes import PaginaPacientes
 from src.views.pagina_citas import PaginaCitas
 from src.views.pagina_personal import PaginaPersonal
+from src.views.pagina_movimientos import PaginaMovimientos
 
 class VentanaPrincipal(tk.Tk):
 
@@ -28,6 +29,7 @@ class VentanaPrincipal(tk.Tk):
         ("pacientes", "◉   Pacientes", False),
         ("citas", "▦   Agenda de citas", False),
         ("personal", "☰   Personal", True),
+        ("historial", "≡   Historial", True),   # solo Administración
     ]
    
     PAGINAS = {
@@ -35,6 +37,7 @@ class VentanaPrincipal(tk.Tk):
         "pacientes": PaginaPacientes,
         "citas": PaginaCitas,
         "personal": PaginaPersonal,
+        "historial": PaginaMovimientos,
     }
 
     def __init__(self, usuario):

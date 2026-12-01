@@ -12,7 +12,7 @@ Este módulo solo debería estar disponible para el perfil Administración
 """
 
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, simpledialog
 
 from src.views.pagina_base import PaginaBase
 from src.views.theme import COLORES, FUENTES
@@ -245,6 +245,7 @@ class PaginaPersonal(PaginaBase):
                 self.controlador.registrar_personal(
                     nombre, apellidos, puesto, tipo_vinculacion,
                     cedula_profesional, especialidad,
+                    usuario=self._usuario_actual(),
                 )
                 self._mostrar_mensaje("Empleado registrado correctamente.", COLORES["verde"])
                 self._nuevo_personal()
@@ -252,6 +253,7 @@ class PaginaPersonal(PaginaBase):
                 self.controlador.actualizar_personal(
                     self.id_seleccionado, nombre, apellidos, puesto,
                     tipo_vinculacion, cedula_profesional, especialidad,
+                    usuario=self._usuario_actual(),
                 )
                 self._mostrar_mensaje(
                     "Empleado actualizado. Los cambios se guardaron correctamente.",
@@ -271,13 +273,35 @@ class PaginaPersonal(PaginaBase):
         confirmar = messagebox.askyesno(
             "Confirmar baja",
             f"¿Seguro que deseas dar de baja a {empleado.nombre_completo}?\n"
-            "El registro no se borra, solo se marca como 'Baja'.",
+            "El registro no se borra: se marca como 'Baja' y queda en el "
+            "Historial de movimientos.",
         )
-        if confirmar:
-            self.controlador.dar_de_baja_personal(self.id_seleccionado)
-            self._mostrar_mensaje("Empleado dado de baja.", COLORES["verde"])
+        if not confirmar:
+            return
+        motivo = simpledialog.askstring(
+            "Motivo de la baja",
+            f"¿Por qué se da de baja a {empleado.nombre_completo}?\n"
+            "(ej. renuncia, fin de contrato, cambio de clínica)",
+            parent=self,
+        )
+        if motivo is None:  # canceló el cuadro
+            return
+        try:
+            self.controlador.dar_de_baja_personal(
+                self.id_seleccionado, motivo, usuario=self._usuario_actual(),
+            )
             self._cargar_tabla()
             self._nuevo_personal()
+            self._mostrar_mensaje(
+                "Empleado dado de baja. Puedes consultarlo en Historial.",
+                COLORES["verde"],
+            )
+        except (CampoVacio, DatoInvalido) as error:
+            self._mostrar_mensaje(str(error), COLORES["rojo"])
+
+    def _usuario_actual(self):
+        """Quién tiene la sesión abierta (queda registrado en el historial)."""
+        return getattr(self.app, "usuario", None)
 
     def _mostrar_mensaje(self, texto, color):
         self.etiqueta_mensaje.configure(text=texto, fg=color or COLORES["texto"])

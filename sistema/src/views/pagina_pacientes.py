@@ -10,7 +10,7 @@ mediante una excepción (CampoVacio / DatoInvalido).
 """
 
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, simpledialog
 import calendar
 from datetime import datetime
 
@@ -504,6 +504,7 @@ class PaginaPacientes(PaginaBase):
                     self.variable_sexo.get(),
                     telefono,
                     correo,
+                    usuario=_usuario_de(self),
                 )
                 # Primero se limpia el formulario y DESPUÉS se muestra el
                 # mensaje; al revés, _nuevo_paciente() lo borraría.
@@ -531,6 +532,7 @@ class PaginaPacientes(PaginaBase):
                     telefono,
                     correo,
                     fecha_texto,
+                    usuario=_usuario_de(self),
                 )
                 self._mostrar_mensaje(
                     "Paciente actualizado. Los cambios se guardaron correctamente.",
@@ -551,14 +553,36 @@ class PaginaPacientes(PaginaBase):
             return
         confirmar = messagebox.askyesno(
             "Confirmar baja",
-            f"¿Seguro que deseas eliminar a {paciente.nombre_completo}?\n"
-            "El registro no se borra, solo se marca como 'Baja'.",
+            f"¿Seguro que deseas dar de baja a {paciente.nombre_completo}?\n"
+            "El registro no se borra: se marca como 'Baja' y queda en el "
+            "Historial de movimientos.",
         )
-        if confirmar:
-            self.controlador.dar_de_baja_paciente(self.id_seleccionado)
+        if not confirmar:
+            return
+        motivo = simpledialog.askstring(
+            "Motivo de la baja",
+            f"¿Por qué se da de baja a {paciente.nombre_completo}?",
+            parent=self,
+        )
+        if motivo is None:  # canceló el cuadro
+            return
+        try:
+            self.controlador.dar_de_baja_paciente(
+                self.id_seleccionado, motivo, usuario=_usuario_de(self)
+            )
             self._cargar_tabla()
             self._nuevo_paciente()
-            self._mostrar_mensaje("Paciente dado de baja.", COLORES["verde"])
+            self._mostrar_mensaje(
+                "Paciente dado de baja. Puedes consultarlo en Historial.",
+                COLORES["verde"],
+            )
+        except (CampoVacio, DatoInvalido) as error:
+            self._mostrar_mensaje(str(error), COLORES["rojo"])
 
     def _mostrar_mensaje(self, texto, color):
         self.etiqueta_mensaje.configure(text=texto, fg=color or COLORES["texto"])
+
+
+def _usuario_de(vista):
+    """Usuario con sesión iniciada (para el historial). None en pruebas."""
+    return getattr(getattr(vista, "app", None), "usuario", None)
