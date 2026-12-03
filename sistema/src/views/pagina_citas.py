@@ -8,6 +8,11 @@ acciones rápidas para cambiar el estado de la cita seleccionada
 
 Esta vista NO valida nada por su cuenta — incluso el aviso de traslape de
 horario lo calcula ControladorCitas, no esta clase.
+
+Para que sea rápido con muchos registros, Paciente, Profesional y
+Servicio usan ComboBuscable (se puede escribir para buscar), y Fecha,
+Hora y Consultorio usan entradas que solo aceptan números (no dejan
+escribir letras ni símbolos).
 """
 
 import tkinter as tk
@@ -17,6 +22,12 @@ from src.views.pagina_base import PaginaBase
 from src.views.theme import COLORES, FUENTES
 from src.views.components.encabezado_pagina import EncabezadoPagina
 from src.views.components.boton import Boton
+from src.views.components.combo_buscable import ComboBuscable
+from src.views.components.entrada_restringida import (
+    EntradaFecha,
+    EntradaHora,
+    EntradaNumerica,
+)
 from src.models.cita import MODALIDADES, ESTADOS
 from src.controllers.controlador_citas import (
     ControladorCitas,
@@ -64,11 +75,7 @@ class PaginaCitas(PaginaBase):
         barra_filtro.grid(row=0, column=0, sticky="ew", padx=16, pady=14)
         barra_filtro.grid_columnconfigure(0, weight=1)
 
-        self.entrada_fecha_filtro = tk.Entry(
-            barra_filtro, font=FUENTES["texto"],
-            bg=COLORES["campo"], relief="flat",
-            highlightbackground=COLORES["borde"], highlightthickness=1,
-        )
+        self.entrada_fecha_filtro = EntradaFecha(barra_filtro)
         self.entrada_fecha_filtro.grid(row=0, column=0, sticky="ew", ipady=6, padx=(0, 10))
         self.entrada_fecha_filtro.bind("<KeyRelease>", lambda e: self._cargar_tabla())
 
@@ -91,7 +98,7 @@ class PaginaCitas(PaginaBase):
         anchos = {"folio": 90, "paciente": 140, "profesional": 130,
                   "servicio": 150, "fecha": 85, "horario": 100, "estado": 95}
         for clave in columnas:
-            self.tabla.heading(clave, text=encabezados[clave])
+            self.tabla.heading(clave, text=encabezados[clave], anchor="w")
             self.tabla.column(clave, width=anchos[clave], anchor="w")
 
         self.tabla.grid(row=1, column=0, sticky="nsew", padx=16, pady=(0, 10))
@@ -133,8 +140,7 @@ class PaginaCitas(PaginaBase):
             # Mientras el usuario sigue escribiendo la fecha, simplemente
             # no filtramos todavía (no es un error que deba mostrarse).
             citas = self.controlador.listar_citas("")
-        pacientes = {p.id_paciente: p for p in self.controlador.listar_pacientes()}
-        personal = {p.id_personal: p for p in self.controlador.listar_personal()}
+        pacientes, personal = self.controlador.nombres_para_tabla()
         servicios = {s.id_servicio: s for s in self.controlador.listar_servicios()}
         for cita in citas:
             paciente = pacientes.get(cita.id_paciente)
@@ -179,24 +185,26 @@ class PaginaCitas(PaginaBase):
             interior, text="* Si el profesional ya tiene otra cita en ese\n"
                              "horario, se mostrará un aviso y no se guardará.",
             bg=COLORES["blanco"], fg=COLORES["amarillo"],
-            font=("Arial", 8), anchor="w", justify="left",
+            font=("Arial", 8), anchor="w", justify="left", wraplength=260,
         ).grid(row=1, column=0, sticky="w", pady=(0, 12))
 
-        self.variable_paciente = tk.StringVar()
-        self._fila_combo(interior, 2, "Paciente *", self.variable_paciente,
-                          self._opciones_pacientes())
+        self.combo_paciente = self._fila_combo_buscable(
+            interior, 2, "Paciente * (escribe nombre o folio)",
+            self._opciones_pacientes())
+        self.combo_personal = self._fila_combo_buscable(
+            interior, 4, "Profesional * (escribe para buscar)",
+            self._opciones_personal())
+        self.combo_servicio = self._fila_combo_buscable(
+            interior, 6, "Servicio *",
+            [s.nombre for s in self.controlador.listar_servicios()])
 
-        self.variable_personal = tk.StringVar()
-        self._fila_combo(interior, 4, "Profesional *", self.variable_personal,
-                          self._opciones_personal())
-
-        self.variable_servicio = tk.StringVar()
-        self._fila_combo(interior, 6, "Servicio *", self.variable_servicio,
-                          [s.nombre for s in self.controlador.listar_servicios()])
-
-        self.campo_fecha = self._fila_texto(interior, 8, "Fecha * (dd/mm/aaaa)")
-        self.campo_hora = self._fila_texto(interior, 10, "Hora de inicio * (HH:MM, 24h)")
-        self.campo_consultorio = self._fila_texto(interior, 12, "Consultorio (opcional)")
+        self.campo_fecha = self._fila_entrada(
+            interior, 8, "Fecha * (dd/mm/aaaa)", EntradaFecha(interior))
+        self.campo_hora = self._fila_entrada(
+            interior, 10, "Hora de inicio * (HH:MM, 24h)", EntradaHora(interior))
+        self.campo_consultorio = self._fila_entrada(
+            interior, 12, "Consultorio (número, opcional)",
+            EntradaNumerica(interior, max_digitos=2))
 
         self.variable_modalidad = tk.StringVar(value=MODALIDADES[0])
         self._fila_combo(interior, 14, "Modalidad", self.variable_modalidad,
@@ -211,23 +219,25 @@ class PaginaCitas(PaginaBase):
         self.boton_guardar = Boton(interior, "Agendar cita", self._agendar)
         self.boton_guardar.grid(row=17, column=0, sticky="ew")
 
-    def _fila_texto(self, padre, fila, etiqueta):
+    def _etiqueta(self, padre, fila, texto):
         tk.Label(
-            padre, text=etiqueta, bg=COLORES["blanco"], fg=COLORES["texto"],
+            padre, text=texto, bg=COLORES["blanco"], fg=COLORES["texto"],
             font=FUENTES["etiqueta"], anchor="w",
         ).grid(row=fila, column=0, sticky="w", pady=(6, 4))
-        entrada = tk.Entry(
-            padre, font=FUENTES["texto"], bg=COLORES["campo"], relief="flat",
-            highlightbackground=COLORES["borde"], highlightthickness=1,
-        )
+
+    def _fila_entrada(self, padre, fila, etiqueta, entrada):
+        self._etiqueta(padre, fila, etiqueta)
         entrada.grid(row=fila + 1, column=0, sticky="ew", ipady=6)
         return entrada
 
+    def _fila_combo_buscable(self, padre, fila, etiqueta, opciones):
+        self._etiqueta(padre, fila, etiqueta)
+        combo = ComboBuscable(padre, opciones)
+        combo.grid(row=fila + 1, column=0, sticky="ew", pady=(0, 6))
+        return combo
+
     def _fila_combo(self, padre, fila, etiqueta, variable, valores):
-        tk.Label(
-            padre, text=etiqueta, bg=COLORES["blanco"], fg=COLORES["texto"],
-            font=FUENTES["etiqueta"], anchor="w",
-        ).grid(row=fila, column=0, sticky="w", pady=(6, 4))
+        self._etiqueta(padre, fila, etiqueta)
         combo = ttk.Combobox(
             padre, textvariable=variable, values=valores, state="readonly",
         )
@@ -243,7 +253,8 @@ class PaginaCitas(PaginaBase):
 
     def _opciones_personal(self):
         self._mapa_personal = {
-            f"{p.nombre_completo} ({p.puesto})": p.id_personal
+            f"{p.nombre_completo} ({p.puesto}"
+            f"{' · ' + p.especialidad if p.especialidad else ''})": p.id_personal
             for p in self.controlador.listar_personal()
         }
         return list(self._mapa_personal.keys())
@@ -251,9 +262,21 @@ class PaginaCitas(PaginaBase):
     # ---------------- acciones ----------------
 
     def _agendar(self):
-        id_paciente = self._mapa_pacientes.get(self.variable_paciente.get())
-        id_personal = self._mapa_personal.get(self.variable_personal.get())
-        servicio = self.variable_servicio.get()
+        # Si escribió algo que no está en la lista, se avisa claro en vez
+        # del genérico "campo obligatorio".
+        for combo, nombre in ((self.combo_paciente, "paciente"),
+                              (self.combo_personal, "profesional"),
+                              (self.combo_servicio, "servicio")):
+            if combo.get().strip() and combo.valor_seleccionado() is None:
+                self._mostrar_mensaje(
+                    f"No encontré ese {nombre}. Escribe parte del nombre y "
+                    "elígelo de la lista.", COLORES["rojo"])
+                combo.focus_set()
+                return
+
+        id_paciente = self._mapa_pacientes.get(self.combo_paciente.valor_seleccionado())
+        id_personal = self._mapa_personal.get(self.combo_personal.valor_seleccionado())
+        servicio = self.combo_servicio.valor_seleccionado() or ""
         fecha_texto = self.campo_fecha.get()
         hora_texto = self.campo_hora.get()
         consultorio = self.campo_consultorio.get()

@@ -16,6 +16,7 @@ class RepositoriosAplicacionTests(unittest.TestCase):
             repositorios.personal,
             repositorios.servicios,
             repositorios.citas,
+            repositorios.movimientos,
         ):
             self.assertIs(repositorio._fabrica_conexiones, fabrica)
 

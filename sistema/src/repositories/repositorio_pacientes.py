@@ -263,3 +263,19 @@ class RepositorioPacientes:
                 )
                 existe = cursor.fetchone() is not None
         return self.buscar_por_id(id_paciente) if existe else None
+
+    def reactivar(self, id_paciente):
+        """Reactiva (estatus = TRUE) a un paciente dado de baja."""
+        with self._fabrica_conexiones.conectar() as conexion:
+            with conexion.cursor() as cursor:
+                cursor.execute(
+                    """
+                    UPDATE clinica.pacientes
+                    SET estatus = TRUE
+                    WHERE id_paciente = %s
+                    RETURNING id_paciente
+                    """,
+                    (id_paciente,),
+                )
+                existe = cursor.fetchone() is not None
+        return self.buscar_por_id(id_paciente) if existe else None

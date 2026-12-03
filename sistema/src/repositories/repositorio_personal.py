@@ -253,3 +253,28 @@ class RepositorioPersonal:
                 )
                 existe = cursor.fetchone() is not None
         return self.buscar_por_id(id_personal) if existe else None
+
+    def reactivar(self, id_personal):
+        """Reactiva (estatus = TRUE) a un empleado dado de baja.
+
+        Si al reactivar choca con el índice único de cédula activa, se
+        informa como CedulaDuplicadaError (mismo criterio que el alta).
+        """
+        try:
+            with self._fabrica_conexiones.conectar() as conexion:
+                with conexion.cursor() as cursor:
+                    cursor.execute(
+                        """
+                        UPDATE clinica.personal
+                        SET estatus = TRUE
+                        WHERE id_personal = %s
+                        RETURNING id_personal
+                        """,
+                        (id_personal,),
+                    )
+                    existe = cursor.fetchone() is not None
+        except psycopg.errors.UniqueViolation as error:
+            if self._es_duplicado_de_cedula(error):
+                raise self._error_cedula_duplicada() from error
+            raise
+        return self.buscar_por_id(id_personal) if existe else None
