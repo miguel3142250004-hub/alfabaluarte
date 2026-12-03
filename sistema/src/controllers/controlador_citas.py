@@ -9,11 +9,16 @@ vista nunca valida nada por su cuenta.
 """
 
 from datetime import datetime, timedelta
+import re
+
 from src.exceptions.errores import CampoVacio, DatoInvalido
 from src.repositories.repositorio_citas import TraslapeDeHorarioError
 
 # Puestos que NO atienden pacientes: no aparecen como "profesional".
 PUESTOS_SIN_AGENDA = ("Administración", "Recepción")
+
+RE_FECHA = re.compile(r"^\d{2}/\d{2}/\d{4}$")
+RE_HORA = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 class ControladorCitas:
 
@@ -56,8 +61,14 @@ class ControladorCitas:
 
     @staticmethod
     def _fecha_desde_texto(texto):
+        texto = (texto or "").strip()
+        if not RE_FECHA.fullmatch(texto):
+            raise DatoInvalido(
+                "Fecha no válida. Usa exactamente el formato dd/mm/aaaa, "
+                "por ejemplo 21/11/2026."
+            )
         try:
-            return datetime.strptime(texto.strip(), "%d/%m/%Y").date()
+            return datetime.strptime(texto, "%d/%m/%Y").date()
         except ValueError:
             raise DatoInvalido(
                 "Fecha no válida. Usa el formato dd/mm/aaaa, por ejemplo 21/11/2026."
@@ -65,12 +76,13 @@ class ControladorCitas:
 
     @staticmethod
     def _hora_desde_texto(texto):
-        try:
-            return datetime.strptime(texto.strip(), "%H:%M").time()
-        except ValueError:
+        texto = (texto or "").strip()
+        if not RE_HORA.fullmatch(texto):
             raise DatoInvalido(
-                "Hora no válida. Usa el formato HH:MM de 24 horas, por ejemplo 09:30."
+                "Hora no válida. Usa exactamente el formato HH:MM de 24 horas, "
+                "por ejemplo 09:30."
             )
+        return datetime.strptime(texto, "%H:%M").time()
 
     @staticmethod
     def _consultorio_desde_texto(texto):

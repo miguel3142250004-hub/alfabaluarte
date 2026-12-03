@@ -51,8 +51,8 @@ class VentanaPrincipal(tk.Tk):
 
 
         self.title("Clínica Alfa Baluarte | Sistema de gestión")
-        self.geometry("1360x830")
-        self.minsize(1100, 700)
+        self.minsize(1100, 680)
+        self._establecer_geometria_inicial()
         self.configure(bg=COLORES["fondo"])
         configurar_estilos(self)
 
@@ -61,6 +61,22 @@ class VentanaPrincipal(tk.Tk):
 
         self._construir_estructura()
         self.mostrar_pagina("inicio")
+        self.after(0, self._maximizar_ventana)
+
+
+    def _establecer_geometria_inicial(self):
+        ancho = min(1360, max(1100, self.winfo_screenwidth() - 40))
+        alto = min(830, max(680, self.winfo_screenheight() - 80))
+        self.geometry(f"{ancho}x{alto}")
+
+    def _maximizar_ventana(self):
+        try:
+            if self.tk.call("tk", "windowingsystem") == "win32":
+                self.state("zoomed")
+            else:
+                self.attributes("-zoomed", True)
+        except tk.TclError:
+            self._establecer_geometria_inicial()
 
 
     def _opciones_del_rol(self):
@@ -94,7 +110,7 @@ class VentanaPrincipal(tk.Tk):
 
       
         self.contenedor = tk.Frame(panel, bg=COLORES["fondo"])
-        self.contenedor.grid(row=1, column=0, sticky="nsew", padx=28, pady=(22, 12))
+        self.contenedor.grid(row=1, column=0, sticky="nsew", padx=28, pady=(16, 10))
         self.contenedor.grid_columnconfigure(0, weight=1)
         self.contenedor.grid_rowconfigure(0, weight=1)
 
@@ -104,7 +120,7 @@ class VentanaPrincipal(tk.Tk):
             text="Clínica Alfa Baluarte  ·  Sistema conectado a PostgreSQL",
             bg=COLORES["fondo"], fg=COLORES["texto_secundario"],
             font=("Arial", 9), anchor="w",
-        ).grid(row=2, column=0, sticky="ew", padx=30, pady=(0, 12))
+        ).grid(row=2, column=0, sticky="ew", padx=30, pady=(0, 10))
 
     def mostrar_pagina(self, clave):
 

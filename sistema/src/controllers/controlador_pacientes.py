@@ -11,12 +11,22 @@ movimientos (repositorio_movimientos), con quién lo hizo y el motivo.
 """
 
 from datetime import datetime
+import re
 
 from src.exceptions.errores import CampoVacio, DatoInvalido
 from src.models.movimiento import (
     ACCION_ALTA, ACCION_EDICION, ACCION_BAJA, ACCION_REACTIVACION,
 )
 from src.repositories.repositorio_pacientes import PacienteDuplicadoError
+
+RE_NOMBRE = re.compile(
+    r"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?:[ '\-][A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*$"
+)
+RE_LETRAS_NOMBRE = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]")
+RE_TELEFONO = re.compile(r"^\d{10}$")
+RE_CORREO = re.compile(
+    r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+)
 
 
 class ControladorPacientes:
@@ -77,7 +87,28 @@ class ControladorPacientes:
 
     @staticmethod
     def _telefono_valido(telefono):
-        return len(telefono) == 10 and telefono.isdigit()
+        return bool(RE_TELEFONO.fullmatch(telefono)) and len(set(telefono)) > 1
+
+    @staticmethod
+    def _correo_valido(correo):
+        return not correo or bool(RE_CORREO.fullmatch(correo))
+
+    @staticmethod
+    def _nombre_valido(texto):
+        texto = " ".join((texto or "").split())
+        return (
+            bool(RE_NOMBRE.fullmatch(texto))
+            and len(RE_LETRAS_NOMBRE.findall(texto)) >= 2
+        )
+
+    @staticmethod
+    def _validar_correo(correo):
+        correo = (correo or "").strip()
+        if not ControladorPacientes._correo_valido(correo):
+            raise DatoInvalido(
+                "El correo no tiene un formato válido, por ejemplo "
+                "nombre@dominio.com."
+            )
 
     @staticmethod
     def _fecha_desde_texto(texto):
@@ -95,8 +126,18 @@ class ControladorPacientes:
         # "El campo nombre es obligatorio."
         if not nombre.strip():
             raise CampoVacio("nombre")
+        if not ControladorPacientes._nombre_valido(nombre):
+            raise DatoInvalido(
+                "El nombre solo puede contener letras, espacios, apóstrofes "
+                "o guiones (mínimo 2 letras)."
+            )
         if not apellidos.strip():
             raise CampoVacio("apellidos")
+        if not ControladorPacientes._nombre_valido(apellidos):
+            raise DatoInvalido(
+                "Los apellidos solo pueden contener letras, espacios, "
+                "apóstrofes o guiones (mínimo 2 letras)."
+            )
 
     def _validar_formulario(self, nombre, apellidos, fecha_texto, telefono):
         self._validar_nombre(nombre, apellidos)
@@ -105,7 +146,10 @@ class ControladorPacientes:
         if not telefono.strip():
             raise CampoVacio("teléfono")
         if not self._telefono_valido(telefono.strip()):
-            raise DatoInvalido("El teléfono debe tener exactamente 10 dígitos.")
+            raise DatoInvalido(
+                "El teléfono debe tener exactamente 10 dígitos y no puede "
+                "ser una secuencia de dígitos repetidos."
+            )
         return self._fecha_desde_texto(fecha_texto)
 
     def validar_registro(self, nombre, apellidos, fecha_texto, telefono):
@@ -122,7 +166,10 @@ class ControladorPacientes:
     def validar_actualizacion(self, nombre, apellidos, telefono, fecha_texto=None):
         self._validar_nombre(nombre, apellidos)
         if telefono.strip() and not self._telefono_valido(telefono.strip()):
-            raise DatoInvalido("El teléfono debe tener exactamente 10 dígitos.")
+            raise DatoInvalido(
+                "El teléfono debe tener exactamente 10 dígitos y no puede "
+                "ser una secuencia de dígitos repetidos."
+            )
         if fecha_texto is not None:
             if not fecha_texto.strip():
                 raise CampoVacio("fecha de nacimiento")
@@ -145,6 +192,7 @@ class ControladorPacientes:
         fecha_nacimiento = self._validar_formulario(
             nombre, apellidos, fecha_texto, telefono
         )
+        self._validar_correo(correo)
         try:
             paciente = self.repositorio.agregar(
                 nombre.strip(),
@@ -172,6 +220,7 @@ class ControladorPacientes:
         fecha_nacimiento = self.validar_actualizacion(
             nombre, apellidos, telefono, fecha_texto
         )
+        self._validar_correo(correo)
         actual = self.repositorio.buscar_por_id(id_paciente)
         antes = self._foto(actual) if actual else None
         paciente = self.repositorio.actualizar(

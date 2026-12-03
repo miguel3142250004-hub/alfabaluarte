@@ -10,12 +10,20 @@ Cada alta, edición, baja o reactivación queda en el historial de
 movimientos (repositorio_movimientos), con quién lo hizo y el motivo.
 """
 
+import re
+
 from src.exceptions.errores import CampoVacio, DatoInvalido
-from src.models.personal import PUESTOS, TIPOS_VINCULACION
+from src.models.personal import PUESTOS, PUESTOS_CON_CEDULA, TIPOS_VINCULACION
 from src.models.movimiento import (
     ACCION_ALTA, ACCION_EDICION, ACCION_BAJA, ACCION_REACTIVACION,
 )
 from src.repositories.repositorio_personal import CedulaDuplicadaError
+
+RE_NOMBRE = re.compile(
+    r"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?:[ '\-][A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*$"
+)
+RE_LETRAS_NOMBRE = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]")
+RE_CEDULA = re.compile(r"^[A-Za-z0-9\-]{5,20}$")
 
 
 class ControladorPersonal:
@@ -70,21 +78,44 @@ class ControladorPersonal:
 
     # ---------- validaciones ----------
 
+    @staticmethod
+    def _nombre_valido(texto):
+        texto = " ".join((texto or "").split())
+        return (
+            bool(RE_NOMBRE.fullmatch(texto))
+            and len(RE_LETRAS_NOMBRE.findall(texto)) >= 2
+        )
+
     def _validar_formulario(self, nombre, apellidos, puesto, tipo_vinculacion,
                               cedula_profesional):
         # CampoVacio recibe el NOMBRE del campo y arma el mensaje ella sola:
         # "El campo nombre es obligatorio." (mismo criterio que Pacientes).
         if not nombre.strip():
             raise CampoVacio("nombre")
+        if not self._nombre_valido(nombre):
+            raise DatoInvalido(
+                "El nombre solo puede contener letras, espacios, apóstrofes "
+                "o guiones (mínimo 2 letras)."
+            )
         if not apellidos.strip():
             raise CampoVacio("apellidos")
+        if not self._nombre_valido(apellidos):
+            raise DatoInvalido(
+                "Los apellidos solo pueden contener letras, espacios, "
+                "apóstrofes o guiones (mínimo 2 letras)."
+            )
         if puesto not in PUESTOS:
             raise DatoInvalido("Selecciona un puesto válido.")
         if tipo_vinculacion not in TIPOS_VINCULACION:
             raise DatoInvalido("Selecciona un tipo de vinculación válido.")
-        if puesto in ("Médico", "Terapeuta", "Nutriólogo", "Fisioterapeuta") \
-                and not cedula_profesional.strip():
+        if puesto in PUESTOS_CON_CEDULA and not cedula_profesional.strip():
             raise CampoVacio(f'cédula profesional (obligatoria para "{puesto}")')
+        if cedula_profesional.strip() \
+                and not RE_CEDULA.fullmatch(cedula_profesional.strip()):
+            raise DatoInvalido(
+                "La cédula profesional solo puede tener letras, números y "
+                "guiones (entre 5 y 20 caracteres)."
+            )
 
     # ---------- operaciones ----------
 

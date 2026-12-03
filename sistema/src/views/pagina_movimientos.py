@@ -16,6 +16,10 @@ from tkinter import ttk, messagebox, simpledialog
 from src.views.pagina_base import PaginaBase
 from src.views.theme import COLORES, FUENTES
 from src.views.components.encabezado_pagina import EncabezadoPagina
+from src.views.components.boton import (
+    configurar_boton_secundario,
+    habilitar_boton_secundario,
+)
 from src.controllers.controlador_movimientos import ControladorMovimientos, TODOS
 from src.exceptions.errores import CampoVacio, DatoInvalido
 
@@ -56,9 +60,10 @@ class PaginaMovimientos(PaginaBase):
 
         self.entrada_busqueda = tk.Entry(
             barra, font=FUENTES["texto"], bg=COLORES["campo"], relief="flat",
-            highlightbackground=COLORES["borde"], highlightthickness=1,
+            highlightbackground=COLORES["borde"],
+            highlightcolor=COLORES["turquesa"], highlightthickness=1,
         )
-        self.entrada_busqueda.grid(row=0, column=0, sticky="ew", ipady=6, padx=(0, 10))
+        self.entrada_busqueda.grid(row=0, column=0, sticky="ew", ipady=5, padx=(0, 10))
         self.entrada_busqueda.bind("<KeyRelease>", lambda _e: self._cargar_tabla())
 
         tk.Label(
@@ -131,7 +136,7 @@ class PaginaMovimientos(PaginaBase):
                 fg=COLORES["texto_secundario"])
         self.id_seleccionado = None
         self.etiqueta_detalle.configure(text="")
-        self.boton_reactivar.configure(state="disabled")
+        habilitar_boton_secundario(self.boton_reactivar, False)
 
     # ---------------- detalle y acciones ----------------
 
@@ -154,10 +159,11 @@ class PaginaMovimientos(PaginaBase):
 
         self.boton_reactivar = tk.Button(
             abajo, text="Reactivar registro", command=self._reactivar,
-            bg=COLORES["blanco"], fg=COLORES["verde"], relief="flat",
-            cursor="hand2", font=FUENTES["boton"], bd=0, padx=10, pady=6,
-            state="disabled",
         )
+        configurar_boton_secundario(
+            self.boton_reactivar, COLORES["verde"], COLORES["verde_claro"]
+        )
+        habilitar_boton_secundario(self.boton_reactivar, False)
         self.boton_reactivar.grid(row=0, column=1, rowspan=2, sticky="e")
 
     def _seleccionar_fila(self, _evento):
@@ -175,7 +181,7 @@ class PaginaMovimientos(PaginaBase):
             fg=COLORES["texto"],
         )
         puede = movimiento.es_baja and self.controlador.esta_dado_de_baja(movimiento)
-        self.boton_reactivar.configure(state="normal" if puede else "disabled")
+        habilitar_boton_secundario(self.boton_reactivar, puede)
 
     def _reactivar(self):
         movimiento = self.controlador.obtener(self.id_seleccionado) \

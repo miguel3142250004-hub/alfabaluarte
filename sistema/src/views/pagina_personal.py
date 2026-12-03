@@ -17,7 +17,7 @@ from tkinter import ttk, messagebox, simpledialog
 from src.views.pagina_base import PaginaBase
 from src.views.theme import COLORES, FUENTES
 from src.views.components.encabezado_pagina import EncabezadoPagina
-from src.views.components.boton import Boton
+from src.views.components.boton import Boton, configurar_boton_secundario
 from src.models.personal import PUESTOS, TIPOS_VINCULACION
 from src.controllers.controlador_personal import (
     ControladorPersonal,
@@ -45,7 +45,7 @@ class PaginaPersonal(PaginaBase):
             "Consulta al personal registrado y da de alta nuevos empleados.",
             "+ Nuevo empleado",
             self._nuevo_personal,
-        ).grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 18))
+        ).grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
 
         self._construir_tabla()
         self._construir_formulario()
@@ -62,15 +62,16 @@ class PaginaPersonal(PaginaBase):
         contenedor.grid_columnconfigure(0, weight=1)
 
         barra_busqueda = tk.Frame(contenedor, bg=COLORES["blanco"])
-        barra_busqueda.grid(row=0, column=0, sticky="ew", padx=16, pady=14)
+        barra_busqueda.grid(row=0, column=0, sticky="ew", padx=16, pady=12)
         barra_busqueda.grid_columnconfigure(0, weight=1)
 
         self.entrada_busqueda = tk.Entry(
             barra_busqueda, font=FUENTES["texto"],
             bg=COLORES["campo"], relief="flat",
-            highlightbackground=COLORES["borde"], highlightthickness=1,
+            highlightbackground=COLORES["borde"],
+            highlightcolor=COLORES["turquesa"], highlightthickness=1,
         )
-        self.entrada_busqueda.grid(row=0, column=0, sticky="ew", ipady=6, padx=(0, 10))
+        self.entrada_busqueda.grid(row=0, column=0, sticky="ew", ipady=5, padx=(0, 10))
         self.entrada_busqueda.bind("<KeyRelease>", lambda e: self._cargar_tabla())
 
         tk.Label(
@@ -140,7 +141,7 @@ class PaginaPersonal(PaginaBase):
         panel.grid_columnconfigure(0, weight=1)
 
         interior = tk.Frame(panel, bg=COLORES["blanco"])
-        interior.grid(row=0, column=0, sticky="new", padx=20, pady=20)
+        interior.grid(row=0, column=0, sticky="new", padx=20, pady=14)
         interior.grid_columnconfigure(0, weight=1)
 
         tk.Label(
@@ -163,23 +164,23 @@ class PaginaPersonal(PaginaBase):
             interior, text="Puesto *",
             bg=COLORES["blanco"], fg=COLORES["texto"],
             font=FUENTES["etiqueta"], anchor="w",
-        ).grid(row=6, column=0, sticky="w", pady=(6, 4))
-        self.variable_puesto = tk.StringVar(value=PUESTOS[0])
+        ).grid(row=6, column=0, sticky="w", pady=(4, 2))
+        self.variable_puesto = tk.StringVar(value="")
         ttk.Combobox(
             interior, textvariable=self.variable_puesto,
             values=PUESTOS, state="readonly",
-        ).grid(row=7, column=0, sticky="ew", pady=(0, 6))
+        ).grid(row=7, column=0, sticky="ew", pady=(0, 4))
 
         tk.Label(
             interior, text="Tipo de vinculación *",
             bg=COLORES["blanco"], fg=COLORES["texto"],
             font=FUENTES["etiqueta"], anchor="w",
-        ).grid(row=8, column=0, sticky="w", pady=(6, 4))
+        ).grid(row=8, column=0, sticky="w", pady=(4, 2))
         self.variable_vinculacion = tk.StringVar(value=TIPOS_VINCULACION[0])
         ttk.Combobox(
             interior, textvariable=self.variable_vinculacion,
             values=TIPOS_VINCULACION, state="readonly",
-        ).grid(row=9, column=0, sticky="ew", pady=(0, 6))
+        ).grid(row=9, column=0, sticky="ew", pady=(0, 4))
 
         self.campo_cedula = self._fila_texto(interior, 10, "Cédula profesional")
         self.campo_especialidad = self._fila_texto(interior, 12, "Especialidad")
@@ -188,7 +189,7 @@ class PaginaPersonal(PaginaBase):
             interior, text="", bg=COLORES["blanco"],
             font=("Arial", 9, "bold"), anchor="w", justify="left", wraplength=280,
         )
-        self.etiqueta_mensaje.grid(row=14, column=0, sticky="w", pady=(10, 10))
+        self.etiqueta_mensaje.grid(row=14, column=0, sticky="w", pady=(8, 8))
 
         botones = tk.Frame(interior, bg=COLORES["blanco"])
         botones.grid(row=15, column=0, sticky="ew")
@@ -201,11 +202,9 @@ class PaginaPersonal(PaginaBase):
         boton_baja = tk.Button(
             botones, text="Dar de baja",
             command=self._confirmar_baja,
-            bg=COLORES["blanco"], fg=COLORES["rojo"],
-            activebackground="#FDF6F6", activeforeground=COLORES["rojo"],
-            highlightbackground=COLORES["rojo"], highlightthickness=1,
-            relief="flat", cursor="hand2", font=FUENTES["boton"],
-            bd=0, padx=16, pady=10,
+        )
+        configurar_boton_secundario(
+            boton_baja, COLORES["rojo"], COLORES["rojo_claro"]
         )
         boton_baja.grid(row=0, column=1, sticky="ew")
 
@@ -213,12 +212,13 @@ class PaginaPersonal(PaginaBase):
         tk.Label(
             padre, text=etiqueta, bg=COLORES["blanco"], fg=COLORES["texto"],
             font=FUENTES["etiqueta"], anchor="w",
-        ).grid(row=fila, column=0, sticky="w", pady=(6, 4))
+        ).grid(row=fila, column=0, sticky="w", pady=(4, 2))
         entrada = tk.Entry(
             padre, font=FUENTES["texto"], bg=COLORES["campo"], relief="flat",
-            highlightbackground=COLORES["borde"], highlightthickness=1,
+            highlightbackground=COLORES["borde"],
+            highlightcolor=COLORES["turquesa"], highlightthickness=1,
         )
-        entrada.grid(row=fila + 1, column=0, sticky="ew", ipady=6)
+        entrada.grid(row=fila + 1, column=0, sticky="ew", ipady=5)
         return entrada
 
     # ---------------- acciones ----------------
@@ -228,7 +228,7 @@ class PaginaPersonal(PaginaBase):
         for campo in (self.campo_nombre, self.campo_apellidos,
                       self.campo_cedula, self.campo_especialidad):
             campo.delete(0, tk.END)
-        self.variable_puesto.set(PUESTOS[0])
+        self.variable_puesto.set("")
         self.variable_vinculacion.set(TIPOS_VINCULACION[0])
         self.boton_guardar.configure(text="Guardar empleado")
         self.tabla.selection_remove(self.tabla.selection())

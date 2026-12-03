@@ -30,11 +30,14 @@ class EntradaRestringida(tk.Entry):
 
     separador = None              # carácter que se inserta solo ("/" o ":")
     posiciones_separador = ()     # longitudes del texto donde se inserta
+    mensaje_rechazo = "Solo se permiten números en este campo."
 
-    def __init__(self, padre, **kwargs):
+    def __init__(self, padre, al_rechazar=None, **kwargs):
+        self.al_rechazar = al_rechazar
         opciones = dict(
             font=FUENTES["texto"], bg=COLORES["campo"], relief="flat",
-            highlightbackground=COLORES["borde"], highlightthickness=1,
+            highlightbackground=COLORES["borde"],
+            highlightcolor=COLORES["turquesa"], highlightthickness=1,
         )
         opciones.update(kwargs)
         super().__init__(padre, **opciones)
@@ -64,6 +67,8 @@ class EntradaRestringida(tk.Entry):
         # costumbre ("21/" + "/"), se ignora sin sonar.
         if not (self.separador and texto_propuesto.endswith(self.separador * 2)):
             self.bell()
+            if self.al_rechazar is not None:
+                self.al_rechazar(self.mensaje_rechazo)
         return False
 
     def _reemplazar_texto(self, texto):
@@ -87,6 +92,7 @@ class EntradaFecha(EntradaRestringida):
 
     separador = "/"
     posiciones_separador = (2, 5)
+    mensaje_rechazo = "Solo se permiten números en formato dd/mm/aaaa."
 
     def permite(self, texto):
         return es_fecha_parcial(texto)
@@ -100,6 +106,7 @@ class EntradaHora(EntradaRestringida):
 
     separador = ":"
     posiciones_separador = (2,)
+    mensaje_rechazo = "Solo se permiten números en formato HH:MM."
 
     def permite(self, texto):
         return es_hora_parcial(texto)
@@ -110,6 +117,8 @@ class EntradaHora(EntradaRestringida):
 
 class EntradaNumerica(EntradaRestringida):
     """Solo dígitos, hasta `max_digitos` cifras (ej. número de consultorio)."""
+
+    mensaje_rechazo = "Solo se permiten números en este campo."
 
     def __init__(self, padre, max_digitos=2, **kwargs):
         self.max_digitos = max_digitos

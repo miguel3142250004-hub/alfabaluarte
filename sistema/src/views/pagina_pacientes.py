@@ -17,7 +17,14 @@ from datetime import datetime
 from src.views.pagina_base import PaginaBase
 from src.views.theme import COLORES, FUENTES
 from src.views.components.encabezado_pagina import EncabezadoPagina
-from src.views.components.boton import Boton
+from src.views.components.aviso_campo import (
+    crear_aviso,
+    mostrar_aviso,
+    ocultar_aviso,
+    ocultar_aviso_si_caracter_valido,
+)
+from src.views.components.boton import Boton, configurar_boton_secundario
+from src.views.components.entrada_restringida import DIGITOS, EntradaNumerica
 from src.views.components.entrada_texto import habilitar_borrar_por_palabra
 from src.controllers.controlador_pacientes import ControladorPacientes
 from src.exceptions.errores import CampoVacio, DatoInvalido
@@ -42,7 +49,7 @@ class PaginaPacientes(PaginaBase):
             "Consulta los registros existentes y agrega nuevos pacientes.",
             "+ Nuevo paciente",
             self._nuevo_paciente,
-        ).grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 18))
+        ).grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
 
         self._construir_tabla()
         self._construir_formulario()
@@ -62,7 +69,7 @@ class PaginaPacientes(PaginaBase):
         contenedor.grid_columnconfigure(0, weight=1)
 
         barra_busqueda = tk.Frame(contenedor, bg=COLORES["blanco"])
-        barra_busqueda.grid(row=0, column=0, sticky="ew", padx=16, pady=14)
+        barra_busqueda.grid(row=0, column=0, sticky="ew", padx=16, pady=12)
         barra_busqueda.grid_columnconfigure(0, weight=1)
 
         self.entrada_busqueda = tk.Entry(
@@ -71,9 +78,10 @@ class PaginaPacientes(PaginaBase):
             bg=COLORES["campo"],
             relief="flat",
             highlightbackground=COLORES["borde"],
+            highlightcolor=COLORES["turquesa"],
             highlightthickness=1,
         )
-        self.entrada_busqueda.grid(row=0, column=0, sticky="ew", ipady=6, padx=(0, 10))
+        self.entrada_busqueda.grid(row=0, column=0, sticky="ew", ipady=5, padx=(0, 10))
         self.entrada_busqueda.insert(0, "")
         self.entrada_busqueda.bind("<KeyRelease>", lambda e: self._cargar_tabla())
         habilitar_borrar_por_palabra(self.entrada_busqueda)
@@ -156,6 +164,7 @@ class PaginaPacientes(PaginaBase):
         self.campo_correo.insert(0, paciente.correo)
         self.boton_guardar.configure(text="Guardar cambios")
         self._mostrar_mensaje("", "")
+        self._ocultar_aviso_telefono()
 
     # ---------------- formulario (derecha) ----------------
 
@@ -170,7 +179,7 @@ class PaginaPacientes(PaginaBase):
         panel.grid_columnconfigure(0, weight=1)
 
         interior = tk.Frame(panel, bg=COLORES["blanco"])
-        interior.grid(row=0, column=0, sticky="new", padx=20, pady=20)
+        interior.grid(row=0, column=0, sticky="new", padx=20, pady=14)
         interior.grid_columnconfigure(0, weight=1)
 
         tk.Label(
@@ -212,7 +221,7 @@ class PaginaPacientes(PaginaBase):
         )
         combo_sexo.grid(row=9, column=0, sticky="ew", pady=(0, 6))
 
-        self.campo_telefono = self._fila_texto(interior, 10, "Teléfono * (10 dígitos)")
+        self.campo_telefono = self._fila_telefono(interior, 10)
         self.campo_correo = self._fila_texto(interior, 12, "Correo (opcional)")
 
         self.etiqueta_mensaje = tk.Label(
@@ -224,7 +233,7 @@ class PaginaPacientes(PaginaBase):
             justify="left",
             wraplength=280,
         )
-        self.etiqueta_mensaje.grid(row=14, column=0, sticky="w", pady=(10, 10))
+        self.etiqueta_mensaje.grid(row=14, column=0, sticky="w", pady=(8, 8))
 
         botones = tk.Frame(interior, bg=COLORES["blanco"])
         botones.grid(row=15, column=0, sticky="ew")
@@ -234,26 +243,54 @@ class PaginaPacientes(PaginaBase):
         self.boton_guardar = Boton(botones, "Guardar paciente", self._guardar)
         self.boton_guardar.grid(row=0, column=0, sticky="ew", padx=(0, 8))
 
-        boton_eliminar = tk.Button(
+        boton_baja = tk.Button(
             botones,
-            text="Eliminar",
+            text="Dar de baja",
             command=self._confirmar_eliminar,
-            bg=COLORES["blanco"],
-            fg=COLORES["rojo"],
-            activebackground="#FDF6F6",
-            activeforeground=COLORES["rojo"],
-            highlightbackground=COLORES["rojo"],
-            highlightthickness=1,
-            relief="flat",
-            cursor="hand2",
-            font=FUENTES["boton"],
-            bd=0,
-            padx=16,
-            pady=10,
         )
-        boton_eliminar.grid(row=0, column=1, sticky="ew")
+        configurar_boton_secundario(
+            boton_baja, COLORES["rojo"], COLORES["rojo_claro"]
+        )
+        boton_baja.grid(row=0, column=1, sticky="ew")
 
     def _fila_texto(self, padre, fila, etiqueta):
+        self._etiqueta_campo(padre, fila, etiqueta)
+        entrada = tk.Entry(
+            padre,
+            font=FUENTES["texto"],
+            bg=COLORES["campo"],
+            relief="flat",
+            highlightbackground=COLORES["borde"],
+            highlightcolor=COLORES["turquesa"],
+            highlightthickness=1,
+        )
+        entrada.grid(row=fila + 1, column=0, sticky="ew", ipady=5)
+        habilitar_borrar_por_palabra(entrada)
+        return entrada
+
+    def _fila_telefono(self, padre, fila):
+        self._etiqueta_campo(padre, fila, "Teléfono * (10 dígitos)")
+        contenedor = tk.Frame(padre, bg=COLORES["blanco"])
+        contenedor.grid(row=fila + 1, column=0, sticky="ew")
+        contenedor.grid_columnconfigure(0, weight=1)
+
+        entrada = EntradaNumerica(contenedor, max_digitos=10)
+        entrada.grid(row=0, column=0, sticky="ew", ipady=5)
+        habilitar_borrar_por_palabra(entrada)
+
+        aviso = crear_aviso(contenedor, wraplength=260)
+        entrada.al_rechazar = lambda mensaje: mostrar_aviso(aviso, mensaje)
+        entrada.bind(
+            "<KeyRelease>",
+            lambda evento: ocultar_aviso_si_caracter_valido(
+                evento, aviso, DIGITOS
+            ),
+            add="+",
+        )
+        self.aviso_telefono = aviso
+        return entrada
+
+    def _etiqueta_campo(self, padre, fila, etiqueta):
         tk.Label(
             padre,
             text=etiqueta,
@@ -261,28 +298,12 @@ class PaginaPacientes(PaginaBase):
             fg=COLORES["texto"],
             font=FUENTES["etiqueta"],
             anchor="w",
-        ).grid(row=fila, column=0, sticky="w", pady=(6, 4))
-        entrada = tk.Entry(
-            padre,
-            font=FUENTES["texto"],
-            bg=COLORES["campo"],
-            relief="flat",
-            highlightbackground=COLORES["borde"],
-            highlightthickness=1,
-        )
-        entrada.grid(row=fila + 1, column=0, sticky="ew", ipady=6)
-        habilitar_borrar_por_palabra(entrada)
-        return entrada
+        ).grid(row=fila, column=0, sticky="w", pady=(4, 2))
 
     def _fila_fecha(self, padre, fila):
-        tk.Label(
-            padre,
-            text="Fecha de nacimiento * (dd/mm/aaaa)",
-            bg=COLORES["blanco"],
-            fg=COLORES["texto"],
-            font=FUENTES["etiqueta"],
-            anchor="w",
-        ).grid(row=fila, column=0, sticky="w", pady=(6, 4))
+        self._etiqueta_campo(
+            padre, fila, "Fecha de nacimiento * (dd/mm/aaaa)"
+        )
 
         contenedor = tk.Frame(padre, bg=COLORES["blanco"])
         contenedor.grid(row=fila + 1, column=0, sticky="ew")
@@ -294,9 +315,10 @@ class PaginaPacientes(PaginaBase):
             bg=COLORES["campo"],
             relief="flat",
             highlightbackground=COLORES["borde"],
+            highlightcolor=COLORES["turquesa"],
             highlightthickness=1,
         )
-        entrada.grid(row=0, column=0, sticky="ew", ipady=6, padx=(0, 8))
+        entrada.grid(row=0, column=0, sticky="ew", ipady=5, padx=(0, 8))
         habilitar_borrar_por_palabra(entrada)
 
         tk.Button(
@@ -477,6 +499,7 @@ class PaginaPacientes(PaginaBase):
         self.boton_guardar.configure(text="Guardar paciente")
         self.tabla.selection_remove(self.tabla.selection())
         self._mostrar_mensaje("", "")
+        self._ocultar_aviso_telefono()
         self.campo_nombre.focus_set()
 
     def _guardar(self):
@@ -584,6 +607,11 @@ class PaginaPacientes(PaginaBase):
 
     def _mostrar_mensaje(self, texto, color):
         self.etiqueta_mensaje.configure(text=texto, fg=color or COLORES["texto"])
+
+    def _ocultar_aviso_telefono(self):
+        aviso = getattr(self, "aviso_telefono", None)
+        if aviso is not None:
+            ocultar_aviso(aviso)
 
 
 def _usuario_de(vista):

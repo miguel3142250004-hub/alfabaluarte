@@ -21,9 +21,16 @@ from tkinter import ttk, messagebox, simpledialog
 from src.views.pagina_base import PaginaBase
 from src.views.theme import COLORES, FUENTES
 from src.views.components.encabezado_pagina import EncabezadoPagina
-from src.views.components.boton import Boton
+from src.views.components.aviso_campo import (
+    crear_aviso,
+    mostrar_aviso,
+    ocultar_aviso,
+    ocultar_aviso_si_caracter_valido,
+)
+from src.views.components.boton import Boton, configurar_boton_secundario
 from src.views.components.combo_buscable import ComboBuscable
 from src.views.components.entrada_restringida import (
+    DIGITOS,
     EntradaFecha,
     EntradaHora,
     EntradaNumerica,
@@ -49,13 +56,13 @@ class PaginaCitas(PaginaBase):
 
         self.grid_rowconfigure(1, weight=1)
         self.grid_columnconfigure(0, weight=3)
-        self.grid_columnconfigure(1, weight=2)
+        self.grid_columnconfigure(1, weight=2, minsize=305)
 
         EncabezadoPagina(
             self,
             "Agenda de citas",
             "Administra las citas y consulta qué paciente atenderá cada especialista.",
-        ).grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 18))
+        ).grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
 
         self._construir_tabla()
         self._construir_formulario()
@@ -72,11 +79,11 @@ class PaginaCitas(PaginaBase):
         contenedor.grid_columnconfigure(0, weight=1)
 
         barra_filtro = tk.Frame(contenedor, bg=COLORES["blanco"])
-        barra_filtro.grid(row=0, column=0, sticky="ew", padx=16, pady=14)
+        barra_filtro.grid(row=0, column=0, sticky="ew", padx=16, pady=12)
         barra_filtro.grid_columnconfigure(0, weight=1)
 
         self.entrada_fecha_filtro = EntradaFecha(barra_filtro)
-        self.entrada_fecha_filtro.grid(row=0, column=0, sticky="ew", ipady=6, padx=(0, 10))
+        self.entrada_fecha_filtro.grid(row=0, column=0, sticky="ew", ipady=5, padx=(0, 10))
         self.entrada_fecha_filtro.bind("<KeyRelease>", lambda e: self._cargar_tabla())
 
         tk.Label(
@@ -95,41 +102,90 @@ class PaginaCitas(PaginaBase):
             "servicio": "Servicio", "fecha": "Fecha", "horario": "Horario",
             "estado": "Estado",
         }
-        anchos = {"folio": 90, "paciente": 140, "profesional": 130,
-                  "servicio": 150, "fecha": 85, "horario": 100, "estado": 95}
+        anchos = {"folio": 70, "paciente": 130, "profesional": 115,
+                  "servicio": 115, "fecha": 75, "horario": 90, "estado": 80}
         for clave in columnas:
             self.tabla.heading(clave, text=encabezados[clave], anchor="w")
-            self.tabla.column(clave, width=anchos[clave], anchor="w")
+            self.tabla.column(clave, width=anchos[clave], minwidth=55, anchor="w")
+        self.tabla.bind("<Configure>", self._ajustar_columnas)
 
-        self.tabla.grid(row=1, column=0, sticky="nsew", padx=16, pady=(0, 10))
+        self.tabla.grid(row=1, column=0, sticky="nsew", padx=16, pady=(0, 8))
         self.tabla.bind("<<TreeviewSelect>>", self._seleccionar_fila)
 
         acciones = tk.Frame(contenedor, bg=COLORES["blanco"])
-        acciones.grid(row=2, column=0, sticky="ew", padx=16, pady=(0, 16))
+        acciones.grid(row=2, column=0, sticky="ew", padx=16, pady=(0, 14))
 
-        tk.Button(
-            acciones, text="Confirmar", command=lambda: self._cambiar_estado("confirmada"),
-            bg=COLORES["blanco"], fg=COLORES["azul"], relief="flat", cursor="hand2",
-            font=FUENTES["boton"], bd=0, padx=10, pady=6,
-        ).pack(side="left", padx=(0, 6))
+        self._acciones_en_una_fila = None
+        self.botones_accion = [
+            self._boton_accion(
+                acciones, "Confirmar", COLORES["azul"], COLORES["azul_claro"],
+                lambda: self._cambiar_estado("confirmada"),
+            ),
+            self._boton_accion(
+                acciones, "Marcar completada", COLORES["verde"],
+                COLORES["verde_claro"],
+                lambda: self._cambiar_estado("completada"),
+            ),
+            self._boton_accion(
+                acciones, "No asistió", COLORES["amarillo"],
+                COLORES["amarillo_claro"],
+                lambda: self._cambiar_estado("no_asistio"),
+            ),
+            self._boton_accion(
+                acciones, "Cancelar cita", COLORES["rojo"], COLORES["rojo_claro"],
+                self._cancelar_cita_seleccionada,
+            ),
+        ]
+        acciones.bind(
+            "<Configure>",
+            lambda evento: self._acomodar_acciones(evento.width, acciones),
+        )
+        self._acomodar_acciones(acciones.winfo_width(), acciones)
 
-        tk.Button(
-            acciones, text="Marcar completada", command=lambda: self._cambiar_estado("completada"),
-            bg=COLORES["blanco"], fg=COLORES["verde"], relief="flat", cursor="hand2",
-            font=FUENTES["boton"], bd=0, padx=10, pady=6,
-        ).pack(side="left", padx=(0, 6))
+    def _boton_accion(self, padre, texto, color, color_hover, comando):
+        boton = tk.Button(padre, text=texto, command=comando)
+        configurar_boton_secundario(boton, color, color_hover)
+        return boton
 
-        tk.Button(
-            acciones, text="No asistió", command=lambda: self._cambiar_estado("no_asistio"),
-            bg=COLORES["blanco"], fg=COLORES["amarillo"], relief="flat", cursor="hand2",
-            font=FUENTES["boton"], bd=0, padx=10, pady=6,
-        ).pack(side="left", padx=(0, 6))
+    def _acomodar_acciones(self, ancho, marco):
+        try:
+            if not marco.winfo_exists():
+                return
+            necesario = sum(b.winfo_reqwidth() + 6 for b in self.botones_accion)
+            una_fila = ancho >= necesario
+            if una_fila == self._acciones_en_una_fila:
+                return
 
-        tk.Button(
-            acciones, text="Cancelar cita", command=self._cancelar_cita_seleccionada,
-            bg=COLORES["blanco"], fg=COLORES["rojo"], relief="flat", cursor="hand2",
-            font=FUENTES["boton"], bd=0, padx=10, pady=6,
-        ).pack(side="left")
+            self._acciones_en_una_fila = una_fila
+            for columna in (0, 1):
+                marco.grid_columnconfigure(columna, weight=0 if una_fila else 1)
+
+            for indice, boton in enumerate(self.botones_accion):
+                boton.grid_forget()
+                if una_fila:
+                    boton.grid(row=0, column=indice, sticky="w", padx=(0, 6))
+                else:
+                    boton.grid(
+                        row=indice // 2,
+                        column=indice % 2,
+                        sticky="ew",
+                        padx=(0, 6),
+                        pady=(0, 6),
+                    )
+        except tk.TclError:
+            return
+
+    def _ajustar_columnas(self, evento):
+        disponible = max(420, evento.width - 2)
+        proporciones = (
+            ("folio", 0.10), ("paciente", 0.20), ("profesional", 0.17),
+            ("servicio", 0.17), ("fecha", 0.11), ("horario", 0.13),
+            ("estado", 0.12),
+        )
+        for clave, proporcion in proporciones:
+            self.tabla.column(
+                clave, width=max(55, int(disponible * proporcion))
+            )
 
     def _cargar_tabla(self):
         for fila in self.tabla.get_children():
@@ -172,7 +228,7 @@ class PaginaCitas(PaginaBase):
         panel.grid_columnconfigure(0, weight=1)
 
         interior = tk.Frame(panel, bg=COLORES["blanco"])
-        interior.grid(row=0, column=0, sticky="new", padx=20, pady=20)
+        interior.grid(row=0, column=0, sticky="new", padx=20, pady=14)
         interior.grid_columnconfigure(0, weight=1)
 
         tk.Label(
@@ -181,12 +237,14 @@ class PaginaCitas(PaginaBase):
             font=FUENTES["tarjeta_titulo"], anchor="w",
         ).grid(row=0, column=0, sticky="w", pady=(0, 4))
 
-        tk.Label(
+        self.etiqueta_aviso = tk.Label(
             interior, text="* Si el profesional ya tiene otra cita en ese\n"
                              "horario, se mostrará un aviso y no se guardará.",
             bg=COLORES["blanco"], fg=COLORES["amarillo"],
-            font=("Arial", 8), anchor="w", justify="left", wraplength=260,
-        ).grid(row=1, column=0, sticky="w", pady=(0, 12))
+            font=("Arial", 8), anchor="w", justify="left", wraplength=265,
+        )
+        self.etiqueta_aviso.grid(row=1, column=0, sticky="w", pady=(0, 8))
+        interior.bind("<Configure>", self._ajustar_ancho_aviso, add="+")
 
         self.combo_paciente = self._fila_combo_buscable(
             interior, 2, "Paciente * (escribe nombre o folio)",
@@ -199,12 +257,15 @@ class PaginaCitas(PaginaBase):
             [s.nombre for s in self.controlador.listar_servicios()])
 
         self.campo_fecha = self._fila_entrada(
-            interior, 8, "Fecha * (dd/mm/aaaa)", EntradaFecha(interior))
+            interior, 8, "Fecha * (dd/mm/aaaa)", EntradaFecha,
+            DIGITOS + "/")
         self.campo_hora = self._fila_entrada(
-            interior, 10, "Hora de inicio * (HH:MM, 24h)", EntradaHora(interior))
+            interior, 10, "Hora de inicio * (HH:MM, 24h)", EntradaHora,
+            DIGITOS + ":")
         self.campo_consultorio = self._fila_entrada(
             interior, 12, "Consultorio (número, opcional)",
-            EntradaNumerica(interior, max_digitos=2))
+            lambda contenedor: EntradaNumerica(contenedor, max_digitos=2),
+            DIGITOS)
 
         self.variable_modalidad = tk.StringVar(value=MODALIDADES[0])
         self._fila_combo(interior, 14, "Modalidad", self.variable_modalidad,
@@ -214,26 +275,45 @@ class PaginaCitas(PaginaBase):
             interior, text="", bg=COLORES["blanco"],
             font=("Arial", 9, "bold"), anchor="w", justify="left", wraplength=280,
         )
-        self.etiqueta_mensaje.grid(row=16, column=0, sticky="w", pady=(10, 10))
+        self.etiqueta_mensaje.grid(row=16, column=0, sticky="w", pady=(8, 8))
 
         self.boton_guardar = Boton(interior, "Agendar cita", self._agendar)
-        self.boton_guardar.grid(row=17, column=0, sticky="ew")
+        self.boton_guardar.grid(row=17, column=0, sticky="ew", pady=(2, 0))
+
+    def _ajustar_ancho_aviso(self, evento):
+        self.etiqueta_aviso.configure(wraplength=max(200, evento.width - 8))
 
     def _etiqueta(self, padre, fila, texto):
         tk.Label(
             padre, text=texto, bg=COLORES["blanco"], fg=COLORES["texto"],
             font=FUENTES["etiqueta"], anchor="w",
-        ).grid(row=fila, column=0, sticky="w", pady=(6, 4))
+        ).grid(row=fila, column=0, sticky="w", pady=(4, 2))
 
-    def _fila_entrada(self, padre, fila, etiqueta, entrada):
+    def _fila_entrada(self, padre, fila, etiqueta, crear_entrada,
+                      caracteres_validos):
         self._etiqueta(padre, fila, etiqueta)
-        entrada.grid(row=fila + 1, column=0, sticky="ew", ipady=6)
+        contenedor = tk.Frame(padre, bg=COLORES["blanco"])
+        contenedor.grid(row=fila + 1, column=0, sticky="ew")
+        contenedor.grid_columnconfigure(0, weight=1)
+
+        entrada = crear_entrada(contenedor)
+        entrada.grid(row=0, column=0, sticky="ew", ipady=5)
+        aviso = crear_aviso(contenedor, wraplength=260)
+        entrada.al_rechazar = lambda mensaje: mostrar_aviso(aviso, mensaje)
+        entrada._aviso = aviso
+        entrada.bind(
+            "<KeyRelease>",
+            lambda evento: ocultar_aviso_si_caracter_valido(
+                evento, aviso, caracteres_validos
+            ),
+            add="+",
+        )
         return entrada
 
     def _fila_combo_buscable(self, padre, fila, etiqueta, opciones):
         self._etiqueta(padre, fila, etiqueta)
         combo = ComboBuscable(padre, opciones)
-        combo.grid(row=fila + 1, column=0, sticky="ew", pady=(0, 6))
+        combo.grid(row=fila + 1, column=0, sticky="ew", pady=(0, 4))
         return combo
 
     def _fila_combo(self, padre, fila, etiqueta, variable, valores):
@@ -241,7 +321,7 @@ class PaginaCitas(PaginaBase):
         combo = ttk.Combobox(
             padre, textvariable=variable, values=valores, state="readonly",
         )
-        combo.grid(row=fila + 1, column=0, sticky="ew", pady=(0, 6))
+        combo.grid(row=fila + 1, column=0, sticky="ew", pady=(0, 4))
         return combo
 
     def _opciones_pacientes(self):
@@ -291,6 +371,10 @@ class PaginaCitas(PaginaBase):
             self.campo_fecha.delete(0, tk.END)
             self.campo_hora.delete(0, tk.END)
             self.campo_consultorio.delete(0, tk.END)
+            for campo in (self.campo_fecha, self.campo_hora, self.campo_consultorio):
+                aviso = getattr(campo, "_aviso", None)
+                if aviso is not None:
+                    ocultar_aviso(aviso)
             self._cargar_tabla()
         except (CampoVacio, DatoInvalido) as error:
             self._mostrar_mensaje(str(error), COLORES["rojo"])

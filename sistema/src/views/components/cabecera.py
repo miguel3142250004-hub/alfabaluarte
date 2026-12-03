@@ -33,14 +33,14 @@ class Cabecera(tk.Frame):
         #la "w" siempre va significar que se aline a la izquierda por que significa ueste owo
 
         tk.Label(
-            izquierda, text = "Sistema de gestion clinica",
+            izquierda, text = "Sistema de gestión clínica",
             bg = COLORES["blanco"], fg=COLORES["texto"],
             font=("Arial", 14, "bold"),
         ).pack(anchor="w")
 
 
         tk.Label(
-            izquierda, text = "Organizacion de pacientes, especialistas y citas",
+            izquierda, text = "Organización de pacientes, especialistas y citas",
             bg = COLORES["blanco"], fg = COLORES["texto_secundario"],
             font = ("Arial", 9)
 

@@ -25,6 +25,11 @@ COLORES = {
     "amarillo": "#A86D00",          # acento amarillo (pendiente)
     "verde": "#16794B",             # acento verde (confirmada)
     "rojo": "#B83B3B",              # acento rojo (errores)
+    "azul_claro": "#EAF2FB",
+    "verde_claro": "#E8F5EF",
+    "amarillo_claro": "#FFF6E5",
+    "rojo_claro": "#FBEDED",
+    "gris_claro": "#F1F5F9",
 }
 
 FUENTES = {
