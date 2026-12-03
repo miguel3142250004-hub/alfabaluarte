@@ -2,6 +2,7 @@ import tkinter as tk
 from pathlib import Path
 
 from src.exceptions.errores import CampoVacio, ErorDeAplicacion
+from src.config.base_datos import ErrorConexionBaseDatos
 from src.views.theme import COLORES, FUENTES, configurar_estilos
 from src.views.components.boton import Boton
 from src.views.components.entrada_texto import habilitar_borrar_por_palabra
@@ -76,7 +77,7 @@ class VentanaLogin(tk.Tk):
             ).pack(fill="x", padx=44)
 
             tk.Label(
-            panel, text="Prototipo académico  ·  Datos ficticios",
+            panel, text="Prototipo académico  ·  PostgreSQL",
             bg=COLORES["navy"], fg="#8497AE",
             font=("Arial", 9), anchor="w",
             ).pack(side="bottom", fill="x", padx=44, pady=30)
@@ -230,6 +231,9 @@ class VentanaLogin(tk.Tk):
          except CampoVacio as error:
               marco = self.marco_usuario if error.campo == "Usuario" else self.marco_clave
               self._mostrar_error("Falta información en los campos.", str(error), marco)
+              return
+         except ErrorConexionBaseDatos as error:
+              self._mostrar_error("No hay conexión con la base de datos.", str(error), self.marco_clave)
               return
          except ErorDeAplicacion as error:
               self._mostrar_error("No se pudo iniciar sesión.", str(error), self.marco_clave)

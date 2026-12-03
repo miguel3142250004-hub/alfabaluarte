@@ -1,16 +1,8 @@
-"""
-Repositorio de Citas.
+"""Acceso persistente a citas y reglas de agenda."""
 
-Mientras no se conecta PostgreSQL, guardamos las citas en una lista en
-memoria. Empieza vacío (a diferencia de Personal, aquí no hay datos de
-ejemplo porque las citas las va creando quien use el sistema).
+import psycopg
 
-La regla importante que vive aquí es la de TRASLAPE (A10: "aviso ámbar de
-traslape"): un mismo profesional no puede tener dos citas que se crucen
-en horario el mismo día.
-"""
-
-from src.models.cita import ESTADOS_QUE_OCUPAN_AGENDA
+from src.models.cita import Cita, ESTADOS_QUE_OCUPAN_AGENDA
 
 
 class TraslapeDeHorarioError(Exception):
@@ -18,60 +10,179 @@ class TraslapeDeHorarioError(Exception):
 
 
 class RepositorioCitas:
+    _ESPACIO_BLOQUEO = 1464478794
 
-    def __init__(self):
-        self._citas = []
-        self._siguiente_id = 1
-        self._siguiente_folio = 1
+    def __init__(self, fabrica_conexiones):
+        self._fabrica_conexiones = fabrica_conexiones
+
+    @staticmethod
+    def _desde_fila(fila):
+        return Cita(
+            fila[0],
+            fila[1],
+            fila[2],
+            fila[3],
+            fila[4],
+            fila[5],
+            fila[6],
+            fila[7],
+            fila[8] or "",
+            fila[9],
+            fila[10],
+            fila[11] or "",
+            fila[12],
+        )
+
+    @staticmethod
+    def _consulta():
+        return """
+            SELECT id_cita, folio, id_paciente, id_personal, id_servicio,
+                   fecha, hora_inicio, hora_fin, consultorio, modalidad,
+                   estado, motivo_cancelacion, id_cita_origen
+            FROM clinica.citas
+        """
+
+    @staticmethod
+    def _existe_traslape(cursor, id_personal, fecha, hora_inicio, hora_fin,
+                         excluir_id=None):
+        estados = tuple(ESTADOS_QUE_OCUPAN_AGENDA)
+        marcadores = ", ".join(["%s"] * len(estados))
+        cursor.execute(
+            f"""
+            SELECT 1
+            FROM clinica.citas
+            WHERE id_personal = %s
+              AND fecha = %s
+              AND estado IN ({marcadores})
+              AND hora_inicio < %s
+              AND hora_fin > %s
+              AND (%s::integer IS NULL OR id_cita <> %s)
+            LIMIT 1
+            """,
+            (
+                id_personal,
+                fecha,
+                *estados,
+                hora_fin,
+                hora_inicio,
+                excluir_id,
+                excluir_id,
+            ),
+        )
+        return cursor.fetchone() is not None
 
     def listar(self, fecha=None):
-        citas = list(self._citas)
+        consulta = self._consulta()
+        parametros = ()
         if fecha is not None:
-            citas = [c for c in citas if c.fecha == fecha]
-        return sorted(citas, key=lambda c: (c.fecha, c.hora_inicio))
+            consulta += " WHERE fecha = %s"
+            parametros = (fecha,)
+        consulta += " ORDER BY fecha, hora_inicio"
+        with self._fabrica_conexiones.conectar() as conexion:
+            with conexion.cursor() as cursor:
+                cursor.execute(consulta, parametros)
+                return [self._desde_fila(fila) for fila in cursor.fetchall()]
 
     def buscar_por_id(self, id_cita):
-        for c in self._citas:
-            if c.id_cita == id_cita:
-                return c
-        return None
+        with self._fabrica_conexiones.conectar() as conexion:
+            with conexion.cursor() as cursor:
+                cursor.execute(
+                    self._consulta() + " WHERE id_cita = %s",
+                    (id_cita,),
+                )
+                fila = cursor.fetchone()
+        return self._desde_fila(fila) if fila is not None else None
 
     def existe_traslape(self, id_personal, fecha, hora_inicio, hora_fin,
-                          excluir_id=None):
-        """True si el profesional ya tiene, ese mismo día, una cita vigente
-        cuyo horario se cruza con [hora_inicio, hora_fin)."""
-        for c in self._citas:
-            if c.id_cita == excluir_id:
-                continue
-            if c.id_personal != id_personal or c.fecha != fecha:
-                continue
-            if c.estado not in ESTADOS_QUE_OCUPAN_AGENDA:
-                continue
-            si_se_cruzan = hora_inicio < c.hora_fin and c.hora_inicio < hora_fin
-            if si_se_cruzan:
-                return True
-        return False
+                        excluir_id=None):
+        with self._fabrica_conexiones.conectar() as conexion:
+            with conexion.cursor() as cursor:
+                return self._existe_traslape(
+                    cursor,
+                    id_personal,
+                    fecha,
+                    hora_inicio,
+                    hora_fin,
+                    excluir_id,
+                )
 
     def agregar(self, id_paciente, id_personal, id_servicio, fecha,
                 hora_inicio, hora_fin, consultorio="", modalidad="Presencial"):
-        from src.models.cita import Cita
-
-        if self.existe_traslape(id_personal, fecha, hora_inicio, hora_fin):
-            raise TraslapeDeHorarioError(
-                "El profesional ya tiene otra cita que se cruza con ese horario."
-            )
-        folio = f"CIT-{self._siguiente_folio:06d}"
-        cita = Cita(
-            self._siguiente_id, folio, id_paciente, id_personal, id_servicio,
-            fecha, hora_inicio, hora_fin, consultorio, modalidad,
+        try:
+            with self._fabrica_conexiones.conectar() as conexion:
+                with conexion.cursor() as cursor:
+                    cursor.execute(
+                        "SELECT pg_advisory_xact_lock(%s, %s)",
+                        (self._ESPACIO_BLOQUEO, id_personal),
+                    )
+                    if self._existe_traslape(
+                        cursor, id_personal, fecha, hora_inicio, hora_fin
+                    ):
+                        raise TraslapeDeHorarioError(
+                            "El profesional ya tiene otra cita que se cruza con ese horario."
+                        )
+                    cursor.execute(
+                        """
+                        INSERT INTO clinica.citas
+                            (id_paciente, id_personal, id_servicio, fecha,
+                             hora_inicio, hora_fin, consultorio, modalidad)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                        RETURNING id_cita, folio
+                        """,
+                        (
+                            id_paciente,
+                            id_personal,
+                            id_servicio,
+                            fecha,
+                            hora_inicio,
+                            hora_fin,
+                            consultorio or None,
+                            modalidad,
+                        ),
+                    )
+                    id_cita, folio = cursor.fetchone()
+        except psycopg.errors.UniqueViolation as error:
+            if getattr(error.diag, "constraint_name", None) in (
+                "ux_citas_personal",
+                "ux_citas_paciente",
+            ):
+                raise TraslapeDeHorarioError(
+                    "El horario solicitado ya está ocupado."
+                ) from error
+            raise
+        return Cita(
+            id_cita,
+            folio,
+            id_paciente,
+            id_personal,
+            id_servicio,
+            fecha,
+            hora_inicio,
+            hora_fin,
+            consultorio,
+            modalidad,
         )
-        self._citas.append(cita)
-        self._siguiente_id += 1
-        self._siguiente_folio += 1
-        return cita
 
     def cambiar_estado(self, id_cita, nuevo_estado, motivo_cancelacion=""):
-        cita = self.buscar_por_id(id_cita)
-        if cita is not None:
-            cita.cambiar_estado(nuevo_estado, motivo_cancelacion)
-        return cita
+        with self._fabrica_conexiones.conectar() as conexion:
+            with conexion.cursor() as cursor:
+                cursor.execute(
+                    """
+                    UPDATE clinica.citas
+                    SET estado = %s,
+                        motivo_cancelacion = CASE
+                            WHEN %s = 'cancelada' THEN %s
+                            ELSE motivo_cancelacion
+                        END
+                    WHERE id_cita = %s
+                    RETURNING id_cita
+                    """,
+                    (
+                        nuevo_estado,
+                        nuevo_estado,
+                        motivo_cancelacion or None,
+                        id_cita,
+                    ),
+                )
+                existe = cursor.fetchone() is not None
+        return self.buscar_por_id(id_cita) if existe else None

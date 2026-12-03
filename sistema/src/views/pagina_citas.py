@@ -28,7 +28,12 @@ from src.controllers.controlador_citas import (
 class PaginaCitas(PaginaBase):
 
     def construir(self):
-        self.controlador = ControladorCitas()
+        self.controlador = ControladorCitas(
+            self.app.repositorios.citas,
+            self.app.repositorios.pacientes,
+            self.app.repositorios.personal,
+            self.app.repositorios.servicios,
+        )
         self.id_seleccionado = None
 
         self.grid_rowconfigure(1, weight=1)

@@ -9,14 +9,13 @@ guía de arquitectura ("Cero reglas de negocio en las vistas").
 
 from datetime import datetime
 
-from src.config.repositorios import repositorio_pacientes
 from src.exceptions.errores import CampoVacio, DatoInvalido
 from src.repositories.repositorio_pacientes import PacienteDuplicadoError
 
 class ControladorPacientes:
 
-    def __init__(self):
-        self.repositorio = repositorio_pacientes
+    def __init__(self, repositorio):
+        self.repositorio = repositorio
     # ---------- validaciones ----------
 
     @staticmethod

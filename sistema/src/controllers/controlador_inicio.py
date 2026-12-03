@@ -9,12 +9,6 @@ la vista no calcula nada (misma regla que en los demas modulos).
 from dataclasses import dataclass, field
 from datetime import datetime, time
 
-from src.config.repositorios import (
-    repositorio_citas,
-    repositorio_pacientes,
-    repositorio_personal,
-)
-
 HORA_APERTURA = 9
 HORA_CIERRE = 18
 MINUTOS_POR_BLOQUE = 60
@@ -70,7 +64,7 @@ def fecha_en_texto(dia):
 
 class ControladorInicio:
 
-    def __init__(self):
+    def __init__(self, repositorio_citas, repositorio_pacientes, repositorio_personal):
         self.repositorio_citas = repositorio_citas
         self.repositorio_pacientes = repositorio_pacientes
         self.repositorio_personal = repositorio_personal

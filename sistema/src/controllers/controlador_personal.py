@@ -7,15 +7,14 @@ los puestos que de verdad la requieren (Médico, Terapeuta, Nutriólogo,
 Fisioterapeuta). La vista nunca valida nada por su cuenta.
 """
 
-from src.config.repositorios import repositorio_personal
 from src.exceptions.errores import CampoVacio, DatoInvalido
 from src.models.personal import PUESTOS, TIPOS_VINCULACION
 from src.repositories.repositorio_personal import CedulaDuplicadaError
 
 class ControladorPersonal:
 
-    def __init__(self):
-        self.repositorio = repositorio_personal
+    def __init__(self, repositorio):
+        self.repositorio = repositorio
     # ---------- validaciones ----------
 
     def _validar_formulario(self, nombre, apellidos, puesto, tipo_vinculacion,

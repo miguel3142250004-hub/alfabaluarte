@@ -14,10 +14,16 @@ CREATE TABLE personal (
     segundo_apellido VARCHAR(60),
     puesto VARCHAR(30) NOT NULL CHECK (puesto IN ('Administración', 'Recepción', 'Terapeuta', 'Médico', 'Nutriólogo', 'Fisioterapeuta', 'Enfermería', 'Trabajo social')),
     tipo_vinculacion VARCHAR(25) NOT NULL DEFAULT 'Empleado' CHECK (tipo_vinculacion IN ('Empleado', 'Prestador de servicios', 'Colaborador')),
-    cedula_profesional VARCHAR(20) UNIQUE,
+    cedula_profesional VARCHAR(20),
     especialidad VARCHAR(80),
     estatus BOOLEAN NOT NULL DEFAULT TRUE
 );
+
+CREATE UNIQUE INDEX ux_personal_cedula_activa
+    ON personal (lower(btrim(cedula_profesional)))
+    WHERE estatus
+      AND cedula_profesional IS NOT NULL
+      AND btrim(cedula_profesional) <> '';
 
 CREATE TABLE usuarios (
     id_usuario INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -131,8 +137,8 @@ CREATE TABLE citas (
     FOREIGN KEY (id_cita_origen) REFERENCES citas(id_cita) ON DELETE RESTRICT ON UPDATE NO ACTION
 );
 
-CREATE UNIQUE INDEX ux_citas_personal ON citas (id_personal, fecha, hora_inicio) WHERE estado NOT IN ('cancelada', 'reprogramada');
-CREATE UNIQUE INDEX ux_citas_paciente ON citas (id_paciente, fecha, hora_inicio) WHERE estado NOT IN ('cancelada', 'reprogramada');
+CREATE UNIQUE INDEX ux_citas_personal ON citas (id_personal, fecha, hora_inicio) WHERE estado IN ('pendiente', 'confirmada', 'completada', 'reprogramada');
+CREATE UNIQUE INDEX ux_citas_paciente ON citas (id_paciente, fecha, hora_inicio) WHERE estado IN ('pendiente', 'confirmada', 'completada', 'reprogramada');
 
 CREATE TABLE antecedentes_pacientes (
     id_antecedente INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

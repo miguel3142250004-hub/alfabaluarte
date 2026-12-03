@@ -29,7 +29,7 @@ from src.controllers.controlador_personal import (
 class PaginaPersonal(PaginaBase):
 
     def construir(self):
-        self.controlador = ControladorPersonal()
+        self.controlador = ControladorPersonal(self.app.repositorios.personal)
         self.id_seleccionado = None
 
         self.grid_rowconfigure(1, weight=1)

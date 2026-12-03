@@ -10,17 +10,17 @@ vista nunca valida nada por su cuenta.
 
 from datetime import datetime, timedelta
 from src.exceptions.errores import CampoVacio, DatoInvalido
-from src.config.repositorios import (
-    repositorio_citas,
-    repositorio_pacientes,
-    repositorio_personal,
-    repositorio_servicios,
-)
 from src.repositories.repositorio_citas import TraslapeDeHorarioError
 
 class ControladorCitas:
 
-    def __init__(self):
+    def __init__(
+        self,
+        repositorio_citas,
+        repositorio_pacientes,
+        repositorio_personal,
+        repositorio_servicios,
+    ):
         self.repositorio = repositorio_citas
         self.repositorio_servicios = repositorio_servicios
         self.repositorio_pacientes = repositorio_pacientes

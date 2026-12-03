@@ -200,7 +200,7 @@ class ConfirmacionVistaPacientesTests(unittest.TestCase):
 
 class ValidacionControladorPacientesTests(unittest.TestCase):
     def test_registro_rechaza_telefono_invalido(self):
-        controlador = ControladorPacientes()
+        controlador = ControladorPacientes(Mock())
 
         with self.assertRaises(DatoInvalido):
             controlador.validar_registro(
@@ -208,13 +208,13 @@ class ValidacionControladorPacientesTests(unittest.TestCase):
             )
 
     def test_actualizacion_rechaza_nombre_vacio(self):
-        controlador = ControladorPacientes()
+        controlador = ControladorPacientes(Mock())
 
         with self.assertRaises(CampoVacio):
             controlador.validar_actualizacion("", "Ramírez", "6181234567")
 
     def test_actualizacion_valida_fecha_escrita(self):
-        controlador = ControladorPacientes()
+        controlador = ControladorPacientes(Mock())
 
         fecha = controlador.validar_actualizacion(
             "Ana", "Ramírez", "6181234567", "21/11/2001"
@@ -223,15 +223,19 @@ class ValidacionControladorPacientesTests(unittest.TestCase):
         self.assertEqual(fecha, date(2001, 11, 21))
 
     def test_actualizacion_rechaza_fecha_invalida(self):
-        controlador = ControladorPacientes()
+        controlador = ControladorPacientes(Mock())
 
         with self.assertRaises(DatoInvalido):
             controlador.validar_actualizacion(
                 "Ana", "Ramírez", "6181234567", "31/02/2001"
             )
 
-    def test_repositorio_actualiza_fecha_de_paciente(self):
-        controlador = ControladorPacientes()
+    def test_actualizacion_envia_fecha_convertida_al_repositorio(self):
+        repositorio = Mock()
+        repositorio.actualizar.return_value = SimpleNamespace(
+            fecha_nacimiento=date(1991, 5, 13)
+        )
+        controlador = ControladorPacientes(repositorio)
 
         paciente = controlador.actualizar_paciente(
             1,
@@ -243,6 +247,14 @@ class ValidacionControladorPacientesTests(unittest.TestCase):
         )
 
         self.assertEqual(paciente.fecha_nacimiento, date(1991, 5, 13))
+        repositorio.actualizar.assert_called_once_with(
+            1,
+            "Jessica",
+            "Cisley Ramírez",
+            "6181234567",
+            "jessica@example.com",
+            date(1991, 5, 13),
+        )
 
 
 if __name__ == "__main__":

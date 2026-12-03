@@ -26,7 +26,7 @@ from src.exceptions.errores import CampoVacio, DatoInvalido
 class PaginaPacientes(PaginaBase):
 
     def construir(self):
-        self.controlador = ControladorPacientes()
+        self.controlador = ControladorPacientes(self.app.repositorios.pacientes)
         self.id_seleccionado = None
 
         self.grid_rowconfigure(1, weight=1)

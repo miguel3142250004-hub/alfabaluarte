@@ -37,7 +37,11 @@ ESTILO_ESTADO = {
 class PaginaInicio(PaginaBase):
 
     def construir(self):
-        self.controlador = ControladorInicio()
+        self.controlador = ControladorInicio(
+            self.app.repositorios.citas,
+            self.app.repositorios.pacientes,
+            self.app.repositorios.personal,
+        )
         resumen = self.controlador.resumen(self.app.usuario)
 
         self.grid_rowconfigure(2, weight=1)

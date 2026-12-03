@@ -37,10 +37,11 @@ class VentanaPrincipal(tk.Tk):
         "personal": PaginaPersonal,
     }
 
-    def __init__(self, usuario):
+    def __init__(self, usuario, repositorios):
         super().__init__()
 
         self.usuario = usuario
+        self.repositorios = repositorios
         self.cerro_sesion = False
         self.opciones_permitidas = self._opciones_del_rol()
 
@@ -97,7 +98,7 @@ class VentanaPrincipal(tk.Tk):
         
         tk.Label(
             panel,
-            text="Clínica Alfa Baluarte  ·  Prototipo académico  ·  Datos ficticios",
+            text="Clínica Alfa Baluarte  ·  Sistema conectado a PostgreSQL",
             bg=COLORES["fondo"], fg=COLORES["texto_secundario"],
             font=("Arial", 9), anchor="w",
         ).grid(row=2, column=0, sticky="ew", padx=30, pady=(0, 12))
