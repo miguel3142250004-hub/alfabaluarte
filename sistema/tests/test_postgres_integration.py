@@ -82,7 +82,7 @@ class IntegracionPostgreSQLTests(unittest.TestCase):
         personal = self.repositorios.personal.agregar(
             "Personal",
             self.token,
-            "Terapeuta",
+            "Psicoterapeuta",
             "Empleado",
             "IT-" + self.token,
             "Pruebas de integración",
@@ -403,7 +403,7 @@ print("OK" if correcto else "MISSING")
                          puesto, cedula_profesional, estatus)
                     OVERRIDING SYSTEM VALUE
                     VALUES (%s, %s, 'Temporal', 'Migración',
-                            'Terapeuta', %s, TRUE)
+                            'Psicoterapeuta', %s, TRUE)
                     """,
                     (
                         -(int(self.token[:8], 16) % (2**31 - 1)) - 1,

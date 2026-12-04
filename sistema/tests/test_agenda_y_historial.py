@@ -54,7 +54,7 @@ class _FakePersonal:
             SimpleNamespace(id_personal=2, puesto="Recepción",
                             esta_activo=True, num_empleado="EMP-002",
                             nombre_completo="Recepción"),
-            SimpleNamespace(id_personal=3, puesto="Terapeuta",
+            SimpleNamespace(id_personal=3, puesto="Psicoterapeuta",
                             esta_activo=True, num_empleado="EMP-003",
                             nombre_completo="Andrés Villa Ruiz"),
         ]
@@ -76,6 +76,8 @@ class _FakePersonal:
 
 class _FakeServicios:
     def buscar_por_nombre(self, nombre):
+        if nombre == "Servicio inventado":
+            return None
         return SimpleNamespace(id_servicio=1, duracion_minutos=60)
 
 
@@ -84,7 +86,7 @@ class _FakeCitas:
                 hora_inicio, hora_fin, consultorio="", modalidad="Presencial"):
         return SimpleNamespace(
             id_cita=1, consultorio=consultorio, fecha=fecha,
-            hora_inicio=hora_inicio, hora_fin=hora_fin,
+            hora_inicio=hora_inicio, hora_fin=hora_fin, id_servicio=id_servicio,
         )
 
 
@@ -159,9 +161,10 @@ class AgendaValidacionesTests(unittest.TestCase):
         self.controlador_personal = ControladorPersonal(self.fake_personal)
 
     def agendar(self, consultorio="", id_personal=3, id_paciente=1,
-                fecha="10/12/2026", hora="09:00"):
+                fecha="10/12/2026", hora="09:00",
+                servicio="Sesión individual de psicología"):
         return self.controlador.agendar_cita(
-            id_paciente, id_personal, "Sesión individual de psicología",
+            id_paciente, id_personal, servicio,
             fecha, hora, consultorio, "Presencial",
         )
 
@@ -172,10 +175,31 @@ class AgendaValidacionesTests(unittest.TestCase):
     def test_consultorio_vacio_es_opcional(self):
         self.assertEqual(self.agendar(consultorio="").consultorio, "")
 
-    def test_consultorio_con_letras_o_simbolos_se_rechaza(self):
-        for valor in ("A", "2b", "-1", "0", "100", "<script>", "１"):
+    def test_consultorio_acepta_nombres_con_letras(self):
+        # Pedido de la clínica (3/12/2026): hay consultorios de psicoterapia.
+        for valor in ("Psicoterapia A", "Cubículo 3", "Sala-2", "Piso 1 #4"):
+            self.assertEqual(self.agendar(consultorio=valor).consultorio, valor)
+        self.assertEqual(
+            self.agendar(consultorio="  Psicoterapia   B ").consultorio,
+            "Psicoterapia B")
+
+    def test_consultorio_con_simbolos_o_muy_largo_se_rechaza(self):
+        for valor in ("<script>", "1;DROP", "a@b", "１", "x" * 41):
             with self.assertRaises(DatoInvalido, msg=valor):
                 self.agendar(consultorio=valor)
+
+    def test_servicio_es_opcional_y_dura_60_minutos(self):
+        cita = self.agendar(servicio="")
+        self.assertIsNone(cita.id_servicio)
+        self.assertEqual(cita.hora_fin.strftime("%H:%M"), "10:00")
+
+    def test_servicio_que_no_existe_se_rechaza(self):
+        with self.assertRaises(DatoInvalido):
+            self.agendar(servicio="Servicio inventado")
+
+    def test_cita_que_pasa_de_medianoche_se_rechaza(self):
+        with self.assertRaises(DatoInvalido):
+            self.agendar(servicio="", hora="23:30")
 
     def test_fecha_y_hora_vacias_dan_campo_obligatorio(self):
         with self.assertRaises(CampoVacio):
@@ -286,7 +310,7 @@ class HistorialMovimientosTests(unittest.TestCase):
     def test_no_reactiva_si_otro_activo_tiene_la_cedula(self):
         self.personal.dar_de_baja_personal(3, "Renuncia", ADMIN)
         self.personal.registrar_personal(
-            "Otro", "Terapeuta", "Terapeuta", "Empleado", "CED-100003", usuario=ADMIN)
+            "Otro", "Psicoterapeuta", "Psicoterapeuta", "Empleado", "CED-100003", usuario=ADMIN)
         baja = self.historial.listar(accion="BAJA")[0]
         with self.assertRaises(DatoInvalido):
             self.historial.reactivar(baja.id_movimiento, "", ADMIN)
@@ -310,6 +334,39 @@ class RepositorioMovimientosTests(unittest.TestCase):
         self.assertEqual(m.nombre_usuario, "Sistema")
         self.assertIsNone(m.id_usuario)
 
+
+
+class AjustesClinicaTests(unittest.TestCase):
+    """Cambios pedidos por la clínica en la reunión del 3/12/2026."""
+
+    def test_numero_de_cita_sin_ceros(self):
+        from datetime import date, time
+        from src.models.cita import Cita
+        cita = Cita(12, "CIT-000012", 1, 3, None, date(2026, 12, 10),
+                    time(9), time(10))
+        self.assertEqual(cita.numero, "12")
+
+    def test_sexo_tiene_mas_opciones_y_se_traduce(self):
+        from src.models.paciente import ETIQUETAS_SEXO, codigo_sexo, etiqueta_sexo
+        self.assertEqual(
+            ETIQUETAS_SEXO, ["Femenino", "Masculino", "Otro", "Prefiero no decir"])
+        self.assertEqual(codigo_sexo("Otro"), "O")
+        self.assertIsNone(codigo_sexo("Prefiero no decir"))
+        self.assertEqual(codigo_sexo("F"), "F")
+        self.assertEqual(etiqueta_sexo(None), "Prefiero no decir")
+        self.assertEqual(etiqueta_sexo("M"), "Masculino")
+
+    def test_puesto_psicoterapeuta(self):
+        from src.models.personal import PUESTOS, PUESTOS_CON_CEDULA
+        self.assertIn("Psicoterapeuta", PUESTOS)
+        self.assertNotIn("Terapeuta", PUESTOS)
+        self.assertIn("Psicoterapeuta", PUESTOS_CON_CEDULA)
+
+    def test_teclado_del_consultorio(self):
+        from src.views.components.entrada_restringida import es_consultorio_parcial
+        self.assertTrue(es_consultorio_parcial("Psicoterapia A-2"))
+        self.assertFalse(es_consultorio_parcial("Sala <1>"))
+        self.assertFalse(es_consultorio_parcial("x" * 41))
 
 if __name__ == "__main__":
     unittest.main()

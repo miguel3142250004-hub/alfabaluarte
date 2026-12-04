@@ -128,7 +128,27 @@ class EntradaNumerica(EntradaRestringida):
         return es_numero_parcial(texto, self.max_digitos)
 
 
+class EntradaConsultorio(EntradaRestringida):
+    """Nombre de consultorio: letras, números, espacios y . - # / (máx. 40).
+
+    Ej. 'Psicoterapia A', 'Cubículo 3' o solo '2'.
+    """
+
+    mensaje_rechazo = "Solo letras, números, espacios y . - # / (máx. 40)."
+
+    def permite(self, texto):
+        return es_consultorio_parcial(texto)
+
+
 # ------- reglas de teclado (funciones sueltas para poder probarlas) -------
+
+LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÉÍÓÚÜÑáéíóúüñ"
+CARACTERES_CONSULTORIO = LETRAS + DIGITOS + " .#/-"
+
+
+def es_consultorio_parcial(texto):
+    return len(texto) <= 40 and all(c in CARACTERES_CONSULTORIO for c in texto)
+
 
 def es_fecha_parcial(texto):
     if len(texto) > 10 or texto.count("/") > 2 or "//" in texto \

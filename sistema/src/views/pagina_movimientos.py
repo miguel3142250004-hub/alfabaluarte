@@ -67,7 +67,7 @@ class PaginaMovimientos(PaginaBase):
         self.entrada_busqueda.bind("<KeyRelease>", lambda _e: self._cargar_tabla())
 
         tk.Label(
-            barra, text="⌕  Buscar por folio, nombre, motivo o usuario",
+            barra, text="⌕  Buscar por expediente, nombre, motivo o usuario",
             bg=COLORES["blanco"], fg=COLORES["texto_secundario"],
             font=FUENTES["subtitulo"],
         ).grid(row=0, column=1, sticky="e", padx=(0, 16))
@@ -96,7 +96,7 @@ class PaginaMovimientos(PaginaBase):
                                   selectmode="browse")
         encabezados = {
             "fecha": "Fecha y hora", "modulo": "Módulo", "accion": "Acción",
-            "referencia": "Folio / No.", "nombre": "Nombre",
+            "referencia": "Expediente / No.", "nombre": "Nombre",
             "detalle": "Motivo / detalle", "usuario": "Realizado por",
         }
         anchos = {"fecha": 120, "modulo": 85, "accion": 105, "referencia": 90,

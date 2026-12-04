@@ -44,11 +44,14 @@ class ControladorMovimientos:
 
     def listar(self, modulo=TODOS, accion=TODOS, texto=""):
         tabla = next((t for t, nombre in MODULOS.items() if nombre == modulo), None)
-        return self.repositorio.listar(
-            tabla=tabla,
-            accion=None if accion in (TODOS, "", None) else accion,
-            texto=texto,
-        )
+        accion = None if accion in (TODOS, "", None) else accion
+        movimientos = self.repositorio.listar(tabla=tabla, texto=texto)
+        # Solo movimientos de Pacientes y Personal: la bitácora también
+        # guarda inicios de sesión, citas o notas, que no van en esta pantalla.
+        return [
+            m for m in movimientos
+            if m.tabla in MODULOS and (accion is None or m.accion == accion)
+        ]
 
     def obtener(self, id_movimiento):
         return self.repositorio.buscar_por_id(id_movimiento)

@@ -27,6 +27,7 @@ from src.views.components.boton import Boton, configurar_boton_secundario
 from src.views.components.entrada_restringida import DIGITOS, EntradaNumerica
 from src.views.components.entrada_texto import habilitar_borrar_por_palabra
 from src.controllers.controlador_pacientes import ControladorPacientes
+from src.models.paciente import ETIQUETAS_SEXO, codigo_sexo, etiqueta_sexo
 from src.exceptions.errores import CampoVacio, DatoInvalido
 
 
@@ -88,7 +89,7 @@ class PaginaPacientes(PaginaBase):
 
         tk.Label(
             barra_busqueda,
-            text="⌕  Buscar por nombre o folio",
+            text="⌕  Buscar por nombre o expediente",
             bg=COLORES["blanco"],
             fg=COLORES["texto_secundario"],
             font=FUENTES["subtitulo"],
@@ -102,7 +103,7 @@ class PaginaPacientes(PaginaBase):
             selectmode="browse",
         )
         encabezados = {
-            "folio": "Folio",
+            "folio": "Expediente",
             "nombre": "Nombre completo",
             "nacimiento": "Nacimiento",
             "telefono": "Teléfono",
@@ -157,7 +158,7 @@ class PaginaPacientes(PaginaBase):
         self.campo_fecha.configure(state="normal")
         self.campo_fecha.delete(0, tk.END)
         self.campo_fecha.insert(0, paciente.fecha_nacimiento_texto)
-        self.variable_sexo.set(paciente.sexo)
+        self.variable_sexo.set(etiqueta_sexo(paciente.sexo))
         self.campo_telefono.delete(0, tk.END)
         self.campo_telefono.insert(0, paciente.telefono)
         self.campo_correo.delete(0, tk.END)
@@ -212,11 +213,11 @@ class PaginaPacientes(PaginaBase):
             font=FUENTES["etiqueta"],
             anchor="w",
         ).grid(row=8, column=0, sticky="w", pady=(6, 4))
-        self.variable_sexo = tk.StringVar(value="F")
+        self.variable_sexo = tk.StringVar(value=ETIQUETAS_SEXO[0])
         combo_sexo = ttk.Combobox(
             interior,
             textvariable=self.variable_sexo,
-            values=["F", "M"],
+            values=ETIQUETAS_SEXO,
             state="readonly",
         )
         combo_sexo.grid(row=9, column=0, sticky="ew", pady=(0, 6))
@@ -495,7 +496,7 @@ class PaginaPacientes(PaginaBase):
             campo.delete(0, tk.END)
         self.campo_fecha.configure(state="normal")
         self.campo_fecha.delete(0, tk.END)
-        self.variable_sexo.set("F")
+        self.variable_sexo.set(ETIQUETAS_SEXO[0])
         self.boton_guardar.configure(text="Guardar paciente")
         self.tabla.selection_remove(self.tabla.selection())
         self._mostrar_mensaje("", "")
@@ -527,7 +528,7 @@ class PaginaPacientes(PaginaBase):
                     nombre,
                     apellidos,
                     fecha_texto,
-                    self.variable_sexo.get(),
+                    codigo_sexo(self.variable_sexo.get()),
                     telefono,
                     correo,
                     usuario=_usuario_de(self),
