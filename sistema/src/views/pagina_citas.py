@@ -16,6 +16,7 @@ escribir letras ni símbolos).
 """
 
 import tkinter as tk
+from datetime import date
 from tkinter import ttk, messagebox, simpledialog
 
 from src.views.pagina_base import PaginaBase
@@ -29,6 +30,11 @@ from src.views.components.aviso_campo import (
 )
 from src.views.components.boton import Boton, configurar_boton_secundario
 from src.views.components.combo_buscable import ComboBuscable
+from src.views.components.selector_fecha_hora import (
+    abrir_calendario,
+    abrir_reloj,
+    fecha_desde_texto,
+)
 from src.views.components.entrada_restringida import (
     CARACTERES_CONSULTORIO,
     DIGITOS,
@@ -54,6 +60,9 @@ class PaginaCitas(PaginaBase):
             self.app.repositorios.servicios,
         )
         self.id_seleccionado = None
+        self.id_editando = None  # cita cargada en el formulario para editar
+        self._opciones_pacientes()
+        self._opciones_personal()
 
         self.grid_rowconfigure(1, weight=1)
         self.grid_columnconfigure(0, weight=3)
@@ -63,6 +72,8 @@ class PaginaCitas(PaginaBase):
             self,
             "Agenda de citas",
             "Administra las citas y consulta qué paciente atenderá cada especialista.",
+            "+ Nueva cita",
+            self._nueva_cita,
         ).grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 12))
 
         self._construir_tabla()
@@ -79,19 +90,7 @@ class PaginaCitas(PaginaBase):
         contenedor.grid_rowconfigure(1, weight=1)
         contenedor.grid_columnconfigure(0, weight=1)
 
-        barra_filtro = tk.Frame(contenedor, bg=COLORES["blanco"])
-        barra_filtro.grid(row=0, column=0, sticky="ew", padx=16, pady=12)
-        barra_filtro.grid_columnconfigure(0, weight=1)
-
-        self.entrada_fecha_filtro = EntradaFecha(barra_filtro)
-        self.entrada_fecha_filtro.grid(row=0, column=0, sticky="ew", ipady=5, padx=(0, 10))
-        self.entrada_fecha_filtro.bind("<KeyRelease>", lambda e: self._cargar_tabla())
-
-        tk.Label(
-            barra_filtro, text="⌕  Filtrar por fecha (dd/mm/aaaa, vacío = todas)",
-            bg=COLORES["blanco"], fg=COLORES["texto_secundario"],
-            font=FUENTES["subtitulo"],
-        ).grid(row=0, column=1, sticky="e")
+        self._construir_filtros(contenedor)
 
         columnas = ("folio", "paciente", "profesional", "servicio",
                     "consultorio", "fecha", "horario", "estado")
@@ -189,15 +188,72 @@ class PaginaCitas(PaginaBase):
                 clave, width=max(55, int(disponible * proporcion))
             )
 
+    def _construir_filtros(self, contenedor):
+        """Filtrar por fecha, profesional y/o paciente (pedido de la clínica)."""
+        barra = tk.Frame(contenedor, bg=COLORES["blanco"])
+        barra.grid(row=0, column=0, sticky="ew", padx=16, pady=(10, 8))
+        for columna, peso in ((0, 0), (1, 1), (2, 1), (3, 0)):
+            barra.grid_columnconfigure(columna, weight=peso)
+
+        for columna, texto in enumerate(
+                ("Fecha (dd/mm/aaaa)", "Profesional", "Paciente")):
+            tk.Label(barra, text=texto, bg=COLORES["blanco"],
+                     fg=COLORES["texto_secundario"], font=("Arial", 8, "bold"),
+                     anchor="w").grid(row=0, column=columna, sticky="w",
+                                      padx=(0, 8))
+
+        marco_fecha = tk.Frame(barra, bg=COLORES["blanco"])
+        marco_fecha.grid(row=1, column=0, sticky="w", padx=(0, 8))
+        self.entrada_fecha_filtro = EntradaFecha(marco_fecha, width=11)
+        self.entrada_fecha_filtro.grid(row=0, column=0, ipady=4)
+        self.entrada_fecha_filtro.bind("<KeyRelease>", lambda e: self._cargar_tabla(),
+                                       add="+")
+        self._boton_mini(marco_fecha, "Cal.", lambda: self._elegir_fecha(
+            self.entrada_fecha_filtro, recargar=True)).grid(row=0, column=1,
+                                                            padx=(4, 0))
+
+        self.filtro_personal = ComboBuscable(barra, list(self._mapa_personal))
+        self.filtro_personal.grid(row=1, column=1, sticky="ew", padx=(0, 8))
+        self.filtro_paciente = ComboBuscable(barra, list(self._mapa_pacientes))
+        self.filtro_paciente.grid(row=1, column=2, sticky="ew", padx=(0, 8))
+        for combo in (self.filtro_personal, self.filtro_paciente):
+            combo.bind("<<ComboboxSelected>>", lambda e: self._cargar_tabla(),
+                       add="+")
+            combo.bind("<KeyRelease>", self._filtro_borrado, add="+")
+
+        self._boton_mini(barra, "Limpiar", self._limpiar_filtros).grid(
+            row=1, column=3, sticky="e")
+
+    def _boton_mini(self, padre, texto, comando):
+        return tk.Button(
+            padre, text=texto, command=comando, relief="flat", cursor="hand2",
+            bg=COLORES["campo"], fg=COLORES["texto"], font=("Arial", 9),
+            highlightbackground=COLORES["borde"], highlightthickness=1,
+            padx=6, pady=2,
+        )
+
+    def _filtro_borrado(self, evento):
+        if not evento.widget.get().strip():
+            self._cargar_tabla()
+
+    def _limpiar_filtros(self):
+        self.entrada_fecha_filtro.delete(0, tk.END)
+        self.filtro_personal.limpiar()
+        self.filtro_paciente.limpiar()
+        self._cargar_tabla()
+
     def _cargar_tabla(self):
         for fila in self.tabla.get_children():
             self.tabla.delete(fila)
+        id_personal = self._mapa_personal.get(self.filtro_personal.valor_seleccionado())
+        id_paciente = self._mapa_pacientes.get(self.filtro_paciente.valor_seleccionado())
         try:
-            citas = self.controlador.listar_citas(self.entrada_fecha_filtro.get())
+            citas = self.controlador.listar_citas(
+                self.entrada_fecha_filtro.get(), id_personal, id_paciente)
         except DatoInvalido:
             # Mientras el usuario sigue escribiendo la fecha, simplemente
-            # no filtramos todavía (no es un error que deba mostrarse).
-            citas = self.controlador.listar_citas("")
+            # no filtramos por fecha todavía (no es un error que deba mostrarse).
+            citas = self.controlador.listar_citas("", id_personal, id_paciente)
         pacientes, personal = self.controlador.nombres_para_tabla()
         servicios = {s.id_servicio: s for s in self.controlador.listar_servicios()}
         for cita in citas:
@@ -221,6 +277,77 @@ class PaginaCitas(PaginaBase):
     def _seleccionar_fila(self, _evento):
         seleccion = self.tabla.selection()
         self.id_seleccionado = int(seleccion[0]) if seleccion else None
+        if self.id_seleccionado is None:
+            return
+        cita = self.controlador.obtener_cita(self.id_seleccionado)
+        if cita is None:
+            return
+        self._cargar_en_formulario(cita)
+        if self.controlador.se_puede_editar(cita):
+            self.id_editando = cita.id_cita
+            self.titulo_formulario.configure(text=f"Editar cita No. {cita.numero}")
+            self.boton_guardar.configure(text="Guardar cambios")
+            self._mostrar_mensaje("", "")
+        else:
+            self.id_editando = None
+            self.titulo_formulario.configure(text=f"Cita No. {cita.numero} (solo consulta)")
+            self.boton_guardar.configure(text="Agendar como nueva cita")
+            self._mostrar_mensaje(
+                f"Esta cita está \"{cita.estado}\" y ya no se puede modificar. "
+                "Puedes usar sus datos para agendar una nueva.",
+                COLORES["amarillo"])
+
+    def _cargar_en_formulario(self, cita):
+        """Pone los datos de la cita en el formulario de la derecha."""
+        paciente = {v: k for k, v in self._mapa_pacientes.items()}.get(cita.id_paciente, "")
+        personal = {v: k for k, v in self._mapa_personal.items()}.get(cita.id_personal, "")
+        servicio = {s.id_servicio: s.nombre
+                    for s in self.controlador.listar_servicios()}.get(cita.id_servicio, "")
+        self.combo_paciente.set(paciente)
+        self.combo_personal.set(personal)
+        self.combo_servicio.set(servicio)
+        for campo, valor in ((self.campo_fecha, cita.fecha_texto),
+                             (self.campo_hora, cita.hora_inicio.strftime("%H:%M")),
+                             (self.campo_consultorio, cita.consultorio or "")):
+            campo.delete(0, tk.END)
+            campo.insert(0, valor)
+        self.variable_modalidad.set(cita.modalidad or MODALIDADES[0])
+
+    def _nueva_cita(self):
+        """Deja el formulario vacío para agendar una cita nueva."""
+        self.id_editando = None
+        self.id_seleccionado = None
+        self.tabla.selection_remove(self.tabla.selection())
+        for combo in (self.combo_paciente, self.combo_personal, self.combo_servicio):
+            combo.limpiar()
+        for campo in (self.campo_fecha, self.campo_hora, self.campo_consultorio):
+            campo.delete(0, tk.END)
+        self.variable_modalidad.set(MODALIDADES[0])
+        self.titulo_formulario.configure(text="Agendar nueva cita")
+        self.boton_guardar.configure(text="Agendar cita")
+        self._mostrar_mensaje("", "")
+
+    def _salir_de_edicion(self):
+        """Después de cambiar el estado, el formulario vuelve a 'nueva cita'
+        (sin borrar el mensaje que se esté mostrando)."""
+        self.id_editando = None
+        self.titulo_formulario.configure(text="Agendar nueva cita")
+        self.boton_guardar.configure(text="Agendar cita")
+
+    def _elegir_fecha(self, entrada, recargar=False):
+        def poner(valor):
+            entrada.delete(0, tk.END)
+            entrada.insert(0, valor.strftime("%d/%m/%Y"))
+            if recargar:
+                self._cargar_tabla()
+        abrir_calendario(self, entrada,
+                         fecha_desde_texto(entrada.get(), date.today()), poner)
+
+    def _elegir_hora(self):
+        def poner(valor):
+            self.campo_hora.delete(0, tk.END)
+            self.campo_hora.insert(0, valor)
+        abrir_reloj(self, self.campo_hora, self.campo_hora.get(), poner)
 
     # ---------------- formulario (derecha) ----------------
 
@@ -234,11 +361,12 @@ class PaginaCitas(PaginaBase):
         interior.grid(row=0, column=0, sticky="new", padx=20, pady=14)
         interior.grid_columnconfigure(0, weight=1)
 
-        tk.Label(
+        self.titulo_formulario = tk.Label(
             interior, text="Agendar nueva cita",
             bg=COLORES["blanco"], fg=COLORES["texto"],
             font=FUENTES["tarjeta_titulo"], anchor="w",
-        ).grid(row=0, column=0, sticky="w", pady=(0, 4))
+        )
+        self.titulo_formulario.grid(row=0, column=0, sticky="w", pady=(0, 4))
 
         self.etiqueta_aviso = tk.Label(
             interior, text="* Si el profesional ya tiene otra cita en ese\n"
@@ -251,20 +379,21 @@ class PaginaCitas(PaginaBase):
 
         self.combo_paciente = self._fila_combo_buscable(
             interior, 2, "Paciente * (escribe nombre o expediente)",
-            self._opciones_pacientes())
+            list(self._mapa_pacientes))
         self.combo_personal = self._fila_combo_buscable(
             interior, 4, "Profesional * (escribe para buscar)",
-            self._opciones_personal())
+            list(self._mapa_personal))
         self.combo_servicio = self._fila_combo_buscable(
             interior, 6, "Servicio (opcional; sin servicio dura 60 min)",
             [s.nombre for s in self.controlador.listar_servicios()])
 
         self.campo_fecha = self._fila_entrada(
             interior, 8, "Fecha * (dd/mm/aaaa)", EntradaFecha,
-            DIGITOS + "/")
+            DIGITOS + "/",
+            boton=("Calendario", lambda: self._elegir_fecha(self.campo_fecha)))
         self.campo_hora = self._fila_entrada(
             interior, 10, "Hora de inicio * (HH:MM, 24h)", EntradaHora,
-            DIGITOS + ":")
+            DIGITOS + ":", boton=("Reloj", self._elegir_hora))
         self.campo_consultorio = self._fila_entrada(
             interior, 12, "Consultorio (opcional, ej. Psicoterapia A)",
             EntradaConsultorio, CARACTERES_CONSULTORIO)
@@ -292,11 +421,18 @@ class PaginaCitas(PaginaBase):
         ).grid(row=fila, column=0, sticky="w", pady=(4, 2))
 
     def _fila_entrada(self, padre, fila, etiqueta, crear_entrada,
-                      caracteres_validos):
+                      caracteres_validos, boton=None):
         self._etiqueta(padre, fila, etiqueta)
         contenedor = tk.Frame(padre, bg=COLORES["blanco"])
         contenedor.grid(row=fila + 1, column=0, sticky="ew")
         contenedor.grid_columnconfigure(0, weight=1)
+        if boton is not None:
+            texto, comando = boton
+            tk.Button(
+                contenedor, text=texto, command=comando, relief="flat",
+                cursor="hand2", bg=COLORES["azul"], fg=COLORES["blanco"],
+                font=FUENTES["boton"], padx=8,
+            ).grid(row=0, column=1, sticky="nse", padx=(6, 0))
 
         entrada = crear_entrada(contenedor)
         entrada.grid(row=0, column=0, sticky="ew", ipady=5)
@@ -365,19 +501,25 @@ class PaginaCitas(PaginaBase):
         modalidad = self.variable_modalidad.get()
 
         try:
-            self.controlador.agendar_cita(
-                id_paciente, id_personal, servicio, fecha_texto, hora_texto,
-                consultorio, modalidad,
-            )
-            self._mostrar_mensaje("Cita agendada correctamente.", COLORES["verde"])
-            self.campo_fecha.delete(0, tk.END)
-            self.campo_hora.delete(0, tk.END)
-            self.campo_consultorio.delete(0, tk.END)
+            if self.id_editando is not None:
+                cita = self.controlador.editar_cita(
+                    self.id_editando, id_paciente, id_personal, servicio,
+                    fecha_texto, hora_texto, consultorio, modalidad,
+                )
+                mensaje = f"Cita No. {cita.numero} actualizada correctamente."
+            else:
+                cita = self.controlador.agendar_cita(
+                    id_paciente, id_personal, servicio, fecha_texto, hora_texto,
+                    consultorio, modalidad,
+                )
+                mensaje = "Cita agendada correctamente."
+            self._nueva_cita()
             for campo in (self.campo_fecha, self.campo_hora, self.campo_consultorio):
                 aviso = getattr(campo, "_aviso", None)
                 if aviso is not None:
                     ocultar_aviso(aviso)
             self._cargar_tabla()
+            self._mostrar_mensaje(mensaje, COLORES["verde"])
         except (CampoVacio, DatoInvalido) as error:
             self._mostrar_mensaje(str(error), COLORES["rojo"])
 
@@ -386,6 +528,7 @@ class PaginaCitas(PaginaBase):
             self._mostrar_mensaje("Selecciona una cita de la tabla primero.", COLORES["rojo"])
             return
         self.controlador.marcar_estado(self.id_seleccionado, nuevo_estado)
+        self._salir_de_edicion()
         self._mostrar_mensaje(f"Cita marcada como \"{nuevo_estado}\".", COLORES["verde"])
         self._cargar_tabla()
 
@@ -400,6 +543,7 @@ class PaginaCitas(PaginaBase):
             return
         try:
             self.controlador.cancelar_cita(self.id_seleccionado, motivo)
+            self._salir_de_edicion()
             self._mostrar_mensaje("Cita cancelada.", COLORES["verde"])
             self._cargar_tabla()
         except (CampoVacio, DatoInvalido) as error:

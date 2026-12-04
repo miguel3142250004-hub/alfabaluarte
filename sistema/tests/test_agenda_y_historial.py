@@ -368,5 +368,79 @@ class AjustesClinicaTests(unittest.TestCase):
         self.assertFalse(es_consultorio_parcial("Sala <1>"))
         self.assertFalse(es_consultorio_parcial("x" * 41))
 
+
+class EdicionYFiltrosAgendaTests(unittest.TestCase):
+    """Editar citas y filtrar por profesional/paciente (pedido 3/12/2026)."""
+
+    def setUp(self):
+        from datetime import date, time
+        from src.models.cita import Cita
+
+        class CitasEnMemoria(_FakeCitas):
+            def __init__(self):
+                self.citas = {
+                    1: Cita(1, "CIT-000001", 1, 3, 1, date(2026, 12, 10),
+                            time(9), time(10), "Consultorio 1"),
+                    2: Cita(2, "CIT-000002", 1, 3, 1, date(2026, 12, 10),
+                            time(11), time(12), estado="completada"),
+                }
+                self.llamada_listar = None
+
+            def buscar_por_id(self, id_cita):
+                return self.citas.get(id_cita)
+
+            def listar(self, fecha=None, id_personal=None, id_paciente=None):
+                self.llamada_listar = (fecha, id_personal, id_paciente)
+                return list(self.citas.values())
+
+            def actualizar(self, id_cita, id_paciente, id_personal, id_servicio,
+                           fecha, hora_inicio, hora_fin, consultorio="",
+                           modalidad="Presencial"):
+                self.actualizado = (id_cita, hora_inicio, hora_fin, consultorio)
+                return Cita(id_cita, f"CIT-{id_cita:06d}", id_paciente,
+                            id_personal, id_servicio, fecha, hora_inicio,
+                            hora_fin, consultorio, modalidad)
+
+        self.citas = CitasEnMemoria()
+        self.controlador = ControladorCitas(
+            self.citas, _FakePacientes(), _FakePersonal(), _FakeServicios(),
+        )
+
+    def test_editar_cita_pendiente(self):
+        cita = self.controlador.editar_cita(
+            1, 1, 3, "Sesión individual de psicología", "10/12/2026", "16:30",
+            "Psicoterapia A")
+        self.assertEqual(cita.numero, "1")
+        self.assertEqual(self.citas.actualizado[1].strftime("%H:%M"), "16:30")
+        self.assertEqual(self.citas.actualizado[2].strftime("%H:%M"), "17:30")
+        self.assertEqual(self.citas.actualizado[3], "Psicoterapia A")
+
+    def test_no_se_edita_una_cita_completada(self):
+        self.assertFalse(self.controlador.se_puede_editar(self.citas.citas[2]))
+        with self.assertRaises(DatoInvalido):
+            self.controlador.editar_cita(
+                2, 1, 3, "", "10/12/2026", "16:00", "")
+
+    def test_editar_valida_igual_que_agendar(self):
+        with self.assertRaises(CampoVacio):
+            self.controlador.editar_cita(1, 1, 3, "", "", "16:00", "")
+        with self.assertRaises(DatoInvalido):
+            self.controlador.editar_cita(1, 1, 3, "", "10/12/2026", "16:00", "<x>")
+
+    def test_listar_pasa_los_filtros_al_repositorio(self):
+        from datetime import date
+        self.controlador.listar_citas("10/12/2026", 3, 1)
+        self.assertEqual(self.citas.llamada_listar, (date(2026, 12, 10), 3, 1))
+        self.controlador.listar_citas("")
+        self.assertEqual(self.citas.llamada_listar, (None, None, None))
+
+    def test_fecha_del_calendario_desde_texto(self):
+        from datetime import date
+        from src.views.components.selector_fecha_hora import fecha_desde_texto
+        hoy = date(2026, 12, 4)
+        self.assertEqual(fecha_desde_texto("25/12/2026", hoy), date(2026, 12, 25))
+        self.assertEqual(fecha_desde_texto("31/02/2026", hoy), hoy)
+        self.assertEqual(fecha_desde_texto("", hoy), hoy)
+
 if __name__ == "__main__":
     unittest.main()
