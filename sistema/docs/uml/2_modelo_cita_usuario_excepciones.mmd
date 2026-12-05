@@ -1,0 +1,106 @@
+---
+title: "Modelo: Cita, Usuario, Movimiento y excepciones"
+---
+classDiagram
+  direction TB
+  class Exception
+  class Cita {
+    -id_cita : int
+    -folio : str
+    -id_paciente : int
+    -id_personal : int
+    -id_servicio : int
+    -fecha : date
+    -hora_inicio : time
+    -hora_fin : time
+    -consultorio : str
+    -modalidad : str
+    -estado : str
+    -motivo_cancelacion : str
+    -id_cita_origen : int
+    +Cita(id_cita: int, folio: str, id_paciente: int, id_personal: int, id_servicio: int, fecha: date, hora_inicio: time, hora_fin: time, consultorio: str, modalidad: str, estado: str, motivo_cancelacion: str, id_cita_origen: int) «create»
+    +id_cita() int «get»
+    +folio() str «get»
+    +numero() str «get»
+    +id_paciente() int «get»
+    +id_personal() int «get»
+    +id_servicio() int «get»
+    +fecha() date «get»
+    +fecha_texto() str «get»
+    +hora_inicio() time «get»
+    +hora_fin() time «get»
+    +horario_texto() str «get»
+    +consultorio() str «get»
+    +consultorio(valor: str) void «set»
+    +modalidad() str «get»
+    +modalidad(valor: str) void «set»
+    +estado() str «get»
+    +motivo_cancelacion() str «get»
+    +id_cita_origen() int «get»
+    +ocupa_agenda() bool «get»
+    +cambiar_estado(nuevo_estado: str, motivo_cancelacion: str) void
+  }
+  class Movimiento {
+    -id_movimiento : int
+    -fecha_hora : datetime
+    -accion : str
+    -tabla : str
+    -id_registro : int
+    -referencia : str
+    -nombre_registro : str
+    -descripcion : str
+    -id_usuario : int
+    -nombre_usuario : str
+    +Movimiento(id_movimiento: int, fecha_hora: datetime, accion: str, tabla: str, id_registro: int, referencia: str, nombre_registro: str, descripcion: str, id_usuario: int, nombre_usuario: str) «create»
+    +id_movimiento() int «get»
+    +fecha_hora() datetime «get»
+    +fecha_hora_texto() str «get»
+    +accion() str «get»
+    +tabla() str «get»
+    +modulo() str «get»
+    +id_registro() int «get»
+    +referencia() str «get»
+    +nombre_registro() str «get»
+    +descripcion() str «get»
+    +id_usuario() int «get»
+    +nombre_usuario() bool «get»
+    +es_baja() bool «get»
+  }
+  class Usuario {
+    -id_usuario : int
+    -nombre_usuario : str
+    -contrasena_hash : str
+    -rol : str
+    -nombre_completo : str
+    -activo : bool
+    +Usuario(id_usuario: int, nombre_usuario: str, contrasena_hash: str, rol: str, nombre_completo: str, activo: bool) «create»
+    +id_usuario() int «get»
+    +nombre_usuario() str «get»
+    +contrasena_hash() str «get»
+    +rol() str «get»
+    +nombre_completo() str «get»
+    +activo() bool «get»
+    +es_administrador() bool «get»
+    +etiqueta_rol() str «get»
+  }
+  class ErrorDeAplicacion {
+  }
+  class CampoVacio {
+    +campo : str
+    +CampoVacio(campo: str) «create»
+  }
+  class DatoInvalido {
+  }
+  class CredencialesInvalidas {
+    +CredencialesInvalidas() «create»
+  }
+  class UsuarioInactivo {
+    +UsuarioInactivo() «create»
+  }
+  Cita ..> CampoVacio : crea
+  Cita ..> DatoInvalido : crea
+  Exception <|-- ErrorDeAplicacion
+  ErrorDeAplicacion <|-- CampoVacio
+  ErrorDeAplicacion <|-- DatoInvalido
+  ErrorDeAplicacion <|-- CredencialesInvalidas
+  ErrorDeAplicacion <|-- UsuarioInactivo

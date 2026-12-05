@@ -1,0 +1,134 @@
+---
+title: "Controladores"
+---
+classDiagram
+  direction TB
+  class ControladorAcceso {
+    -repositorio : RepositorioUsuarios
+    +ControladorAcceso(repositorio_usuarios: RepositorioUsuarios) «create»
+    +iniciar_sesion(nombre_usuario: str, contrasena: str) Usuario
+  }
+  class ControladorCitas {
+    +repositorio : RepositorioCitas
+    +repositorio_servicios : RepositorioServicios
+    +repositorio_pacientes : RepositorioPacientes
+    +repositorio_personal : RepositorioPersonal
+    +ControladorCitas(repositorio_citas: RepositorioCitas, repositorio_pacientes: RepositorioPacientes, repositorio_personal: RepositorioPersonal, repositorio_servicios: RepositorioServicios) «create»
+    +listar_pacientes() list
+    +listar_personal() list
+    +nombres_para_tabla() tuple
+    +listar_servicios() list
+    #_fecha_desde_texto(texto: str) date
+    #_hora_desde_texto(texto: str) time
+    #_consultorio_desde_texto(texto: str) str
+    +listar_citas(fecha_texto: str, id_personal: int, id_paciente: int) list
+    #_validar_datos_cita(id_paciente: int, id_personal: int, nombre_servicio: str, fecha_texto: str, hora_inicio_texto: str, consultorio: str) tuple
+    +agendar_cita(id_paciente: int, id_personal: int, nombre_servicio: str, fecha_texto: str, hora_inicio_texto: str, consultorio: str, modalidad: str) Cita
+    +obtener_cita(id_cita: int) Cita
+    +se_puede_editar(cita: Cita) bool
+    +editar_cita(id_cita: int, id_paciente: int, id_personal: int, nombre_servicio: str, fecha_texto: str, hora_inicio_texto: str, consultorio: str, modalidad: str) Cita
+    +cancelar_cita(id_cita: int, motivo: str) Cita
+    +marcar_estado(id_cita: int, nuevo_estado: str) Cita
+  }
+  class Tarjeta {
+    <<dataclass>>
+    +titulo : str
+    +valor : str
+  }
+  class FilaCita {
+    <<dataclass>>
+    +hora : str
+    +paciente : str
+    +especialista : str
+    +estado : str
+  }
+  class Acceso {
+    <<dataclass>>
+    +texto : str
+    +clave : str
+  }
+  class ResumenInicio {
+    <<dataclass>>
+    +descripcion : str
+    +titulo_tabla : str
+    +tarjetas : list
+    +citas : list
+    +accesos : list
+    +puede_crear_cita : bool
+  }
+  class ControladorInicio {
+    +repositorio_citas : RepositorioCitas
+    +repositorio_pacientes : RepositorioPacientes
+    +repositorio_personal : RepositorioPersonal
+    +ControladorInicio(repositorio_citas: RepositorioCitas, repositorio_pacientes: RepositorioPacientes, repositorio_personal: RepositorioPersonal) «create»
+    +resumen(usuario: Usuario, ahora: datetime) ResumenInicio
+    #_resumen_general(usuario: Usuario, ahora: datetime) ResumenInicio
+    #_resumen_profesional(usuario: Usuario, ahora: datetime) ResumenInicio
+    #_id_personal_de(usuario: Usuario) int
+    #_citas_que_ocupan(dia: date) list
+    #_filas(citas: list, limite: int) list
+    #_horarios_libres(dia: date, ahora: datetime, citas_del_dia: list) int
+  }
+  class ControladorMovimientos {
+    +repositorio : RepositorioMovimientos
+    +controlador_personal : ControladorPersonal
+    +controlador_pacientes : ControladorPacientes
+    +ControladorMovimientos(repositorios: RepositoriosAplicacion) «create»
+    +opciones_modulo() list
+    +opciones_accion() list
+    +listar(modulo: str, accion: str, texto: str) list
+    +obtener(id_movimiento: int) Movimiento
+    +esta_dado_de_baja(movimiento: Movimiento) bool
+    +reactivar(id_movimiento: int, motivo: str, usuario: Usuario) Paciente | Personal
+    #_buscar_registro(movimiento: Movimiento) list
+  }
+  class ControladorPacientes {
+    +repositorio : RepositorioPacientes
+    +historial : RepositorioMovimientos
+    +ControladorPacientes(repositorio: RepositorioPacientes, movimientos: RepositorioMovimientos) «create»
+    #_registrar_movimiento(accion: str, paciente: Paciente, descripcion: str, usuario: Usuario) void
+    #_foto(paciente: Paciente) dict
+    #_describir_cambios(antes: dict, paciente: Paciente) str
+    #_telefono_valido(telefono: str) bool
+    #_correo_valido(correo: str) bool
+    #_nombre_valido(texto: str) bool
+    #_validar_correo(correo: str) void
+    #_fecha_desde_texto(texto: str) date
+    #_validar_nombre(nombre: str, apellidos: str) void
+    #_validar_formulario(nombre: str, apellidos: str, fecha_texto: str, telefono: str) date
+    +validar_registro(nombre: str, apellidos: str, fecha_texto: str, telefono: str) void
+    +validar_actualizacion(nombre: str, apellidos: str, telefono: str, fecha_texto: str) date
+    +listar_pacientes(filtro: str, incluir_bajas: bool) list
+    +obtener_paciente(id_paciente: int) Paciente
+    +registrar_paciente(nombre: str, apellidos: str, fecha_texto: str, sexo: str, telefono: str, correo: str, usuario: Usuario) Paciente
+    +actualizar_paciente(id_paciente: int, nombre: str, apellidos: str, telefono: str, correo: str, fecha_texto: str, usuario: Usuario) Paciente
+    +dar_de_baja_paciente(id_paciente: int, motivo: str, usuario: Usuario) Paciente
+    +reactivar_paciente(id_paciente: int, motivo: str, usuario: Usuario) Paciente
+  }
+  class ControladorPersonal {
+    +repositorio : RepositorioPersonal
+    +historial : RepositorioMovimientos
+    +ControladorPersonal(repositorio: RepositorioPersonal, movimientos: RepositorioMovimientos) «create»
+    #_registrar_movimiento(accion: str, empleado: Personal, descripcion: str, usuario: Usuario) void
+    #_foto(empleado: Personal) dict
+    #_describir_cambios(antes: dict, empleado: Personal) str
+    #_nombre_valido(texto: str) bool
+    #_validar_formulario(nombre: str, apellidos: str, puesto: str, tipo_vinculacion: str, cedula_profesional: str) void
+    +listar_personal(filtro: str, incluir_bajas: bool) list
+    +obtener_personal(id_personal: int) Personal
+    +listar_por_puesto(puesto: str) list
+    +registrar_personal(nombre: str, apellidos: str, puesto: str, tipo_vinculacion: str, cedula_profesional: str, especialidad: str, usuario: Usuario) Personal
+    +actualizar_personal(id_personal: int, nombre: str, apellidos: str, puesto: str, tipo_vinculacion: str, cedula_profesional: str, especialidad: str, usuario: Usuario) Personal
+    +dar_de_baja_personal(id_personal: int, motivo: str, usuario: Usuario) Personal
+    +reactivar_personal(id_personal: int, motivo: str, usuario: Usuario) Personal
+  }
+  ControladorInicio ..> Acceso : crea
+  ControladorInicio ..> FilaCita : crea
+  ControladorInicio ..> ResumenInicio : crea
+  ControladorInicio ..> Tarjeta : crea
+  ControladorMovimientos ..> ControladorPacientes : crea
+  ControladorMovimientos ..> ControladorPersonal : crea
+  ControladorInicio ..> ResumenInicio : regresa
+  ResumenInicio *-- Tarjeta
+  ResumenInicio *-- FilaCita
+  ResumenInicio *-- Acceso

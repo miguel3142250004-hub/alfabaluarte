@@ -1,0 +1,80 @@
+---
+title: "Vista general MVC: cómo se conectan las capas"
+---
+classDiagram
+  direction LR
+  namespace Vista {
+    class VentanaLogin
+    class VentanaPrincipal
+    class PaginaBase
+    class PaginaInicio
+    class PaginaPacientes
+    class PaginaCitas
+    class PaginaPersonal
+    class PaginaMovimientos
+  }
+  namespace Controlador {
+    class ControladorAcceso
+    class ControladorInicio
+    class ControladorPacientes
+    class ControladorCitas
+    class ControladorPersonal
+    class ControladorMovimientos
+  }
+  namespace Modelo {
+    class RepositoriosAplicacion
+    class FabricaConexiones
+    class RepositorioUsuarios
+    class RepositorioPacientes
+    class RepositorioCitas
+    class RepositorioPersonal
+    class RepositorioServicios
+    class RepositorioMovimientos
+    class Usuario
+    class Paciente
+    class Cita
+    class Personal
+    class Movimiento
+  }
+  PaginaBase <|-- PaginaInicio
+  PaginaBase <|-- PaginaPacientes
+  PaginaBase <|-- PaginaCitas
+  PaginaBase <|-- PaginaPersonal
+  PaginaBase <|-- PaginaMovimientos
+  VentanaLogin --> ControladorAcceso
+  VentanaPrincipal *-- PaginaBase : muestra una
+  PaginaInicio --> ControladorInicio
+  PaginaPacientes --> ControladorPacientes
+  PaginaCitas --> ControladorCitas
+  PaginaPersonal --> ControladorPersonal
+  PaginaMovimientos --> ControladorMovimientos
+  ControladorAcceso --> RepositorioUsuarios
+  ControladorInicio --> RepositorioCitas
+  ControladorInicio --> RepositorioPacientes
+  ControladorInicio --> RepositorioPersonal
+  ControladorPacientes --> RepositorioPacientes
+  ControladorPacientes --> RepositorioMovimientos
+  ControladorCitas --> RepositorioCitas
+  ControladorCitas --> RepositorioServicios
+  ControladorCitas --> RepositorioPacientes
+  ControladorCitas --> RepositorioPersonal
+  ControladorPersonal --> RepositorioPersonal
+  ControladorPersonal --> RepositorioMovimientos
+  ControladorMovimientos --> RepositoriosAplicacion
+  RepositoriosAplicacion *-- RepositorioUsuarios
+  RepositoriosAplicacion *-- RepositorioPacientes
+  RepositoriosAplicacion *-- RepositorioCitas
+  RepositoriosAplicacion *-- RepositorioPersonal
+  RepositoriosAplicacion *-- RepositorioServicios
+  RepositoriosAplicacion *-- RepositorioMovimientos
+  RepositorioUsuarios ..> Usuario : crea
+  RepositorioPacientes ..> Paciente : crea
+  RepositorioCitas ..> Cita : crea
+  RepositorioPersonal ..> Personal : crea
+  RepositorioMovimientos ..> Movimiento : crea
+  RepositorioUsuarios --> FabricaConexiones
+  RepositorioPacientes --> FabricaConexiones
+  RepositorioCitas --> FabricaConexiones
+  RepositorioPersonal --> FabricaConexiones
+  RepositorioServicios --> FabricaConexiones
+  RepositorioMovimientos --> FabricaConexiones

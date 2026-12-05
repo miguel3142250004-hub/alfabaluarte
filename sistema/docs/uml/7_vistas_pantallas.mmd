@@ -1,0 +1,203 @@
+---
+title: "Vistas: pantallas (herencia de PaginaBase)"
+---
+classDiagram
+  direction TB
+  class Tk
+  class Frame
+  class ABC
+  class VentanaPrincipal {
+    +usuario : Usuario
+    +repositorios : RepositoriosAplicacion
+    +cerro_sesion : bool
+    +opciones_permitidas : list
+    +pagina_actual : str
+    +barra_lateral : BarraLateral
+    +contenedor : tk.Frame
+    +VentanaPrincipal(usuario: Usuario, repositorios: RepositoriosAplicacion) «create»
+    #_establecer_geometria_inicial() void
+    #_maximizar_ventana() void
+    #_opciones_del_rol() list
+    #_construir_estructura() void
+    +mostrar_pagina(clave: str) void
+    +cerrar_sesion() void
+  }
+  class PaginaBase {
+    <<abstract>>
+    +app : VentanaPrincipal
+    +PaginaBase(padre: tk.Widget, app: VentanaPrincipal) «create»
+    +construir() void*
+  }
+  class PaginaCitas {
+    +controlador : ControladorCitas
+    +id_seleccionado : int
+    +id_editando : int
+    +tabla : ttk.Treeview
+    #acciones_en_una_fila : bool
+    +botones_accion : list
+    +entrada_fecha_filtro : EntradaFecha
+    +filtro_personal : ComboBuscable
+    +filtro_paciente : ComboBuscable
+    +titulo_formulario : tk.Label
+    +etiqueta_aviso : tk.Label
+    +combo_paciente : ComboBuscable
+    +combo_personal : ComboBuscable
+    +combo_servicio : ComboBuscable
+    +campo_fecha : tk.Entry
+    +campo_hora : tk.Entry
+    +campo_consultorio : tk.Entry
+    +variable_modalidad : tk.StringVar
+    +etiqueta_mensaje : tk.Label
+    +boton_guardar : Boton
+    #mapa_pacientes : dict
+    #mapa_personal : dict
+    +construir() void
+    #_construir_tabla() void
+    #_boton_accion(padre: tk.Widget, texto: str, color: str, color_hover: str, comando: Callable) BotonContorno
+    #_acomodar_acciones(ancho: int, marco: tk.Frame) void
+    #_ajustar_columnas(evento: tk.Event) void
+    #_construir_filtros(contenedor: tk.Frame) void
+    #_boton_mini(padre: tk.Widget, texto: str, comando: Callable) tk.Button
+    #_filtro_borrado(evento: tk.Event) void
+    #_limpiar_filtros() void
+    #_cargar_tabla() void
+    #_seleccionar_fila(_evento: tk.Event) void
+    #_cargar_en_formulario(cita: Cita) void
+    #_nueva_cita() void
+    #_salir_de_edicion() void
+    #_elegir_fecha(entrada: tk.Entry, recargar: bool) void
+    #_elegir_hora() void
+    #_construir_formulario() void
+    #_ajustar_ancho_aviso(evento: tk.Event) void
+    #_etiqueta(padre: tk.Widget, fila: int, texto: str) void
+    #_fila_entrada(padre: tk.Widget, fila: int, etiqueta: tk.Label, crear_entrada: str, caracteres_validos: str, boton: tk.Button) tk.Entry
+    #_fila_combo_buscable(padre: tk.Widget, fila: int, etiqueta: tk.Label, opciones: list) ComboBuscable
+    #_fila_combo(padre: tk.Widget, fila: int, etiqueta: tk.Label, variable: tk.StringVar, valores: list) ComboBuscable
+    #_opciones_pacientes() list
+    #_opciones_personal() list
+    #_agendar() void
+    #_cambiar_estado(nuevo_estado: str) void
+    #_cancelar_cita_seleccionada() void
+    #_mostrar_mensaje(texto: str, color: str) void
+  }
+  class PaginaInicio {
+    +controlador : ControladorInicio
+    +construir() void
+    #_crear_tarjeta(padre: tk.Widget) tk.Frame
+    #_construir_tarjetas(tarjetas: list) void
+    #_construir_tabla(padre: tk.Widget, resumen: ResumenInicio) void
+    #_construir_accesos(padre: tk.Widget, accesos: list) void
+  }
+  class VentanaLogin {
+    +controlador : ControladorAcceso
+    +usuario_autenticado : Usuario
+    +logo_imagen : tk.PhotoImage
+    +formulario : tk.Frame
+    +boton_mostrar : tk.Button
+    +aviso : tk.Frame
+    +aviso_titulo : tk.Label
+    +aviso_mensaje : tk.Label
+    +VentanaLogin(controlador_acceso: ControladorAcceso) «create»
+    #_centrar_ventana() void
+    #_construir_panel_izquierdo() void
+    #_construir_formulario() void
+    #_construir_aviso_error() void
+    #_crear_campo(etiqueta: tk.Label, fila_etiqueta: str, es_clave: bool) tuple
+    #_alternar_clave() void
+    #_al_escribir(evento: tk.Event) void
+    #_mostrar_error(titulo: tk.Label, mensaje: str, marco_con_error: str) void
+    #_limpiar_error() void
+    #_limpiar_bordes() void
+    #_intentar_login() void
+  }
+  class PaginaMovimientos {
+    +controlador : ControladorMovimientos
+    +id_seleccionado : int
+    +entrada_busqueda : tk.Entry
+    +variable_modulo : tk.StringVar
+    +variable_accion : tk.StringVar
+    +tabla : ttk.Treeview
+    +etiqueta_total : tk.Label
+    +etiqueta_detalle : tk.Label
+    +boton_reactivar : BotonContorno
+    +construir() void
+    #_construir_filtros(padre: tk.Widget) void
+    #_construir_tabla(padre: tk.Widget) void
+    #_cargar_tabla() void
+    #_construir_detalle(padre: tk.Widget) void
+    #_seleccionar_fila(_evento: tk.Event) void
+    #_reactivar() void
+  }
+  class PaginaPacientes {
+    +controlador : ControladorPacientes
+    +id_seleccionado : int
+    +entrada_busqueda : tk.Entry
+    +tabla : ttk.Treeview
+    +campo_nombre : tk.Entry
+    +campo_apellidos : tk.Entry
+    +campo_fecha : tk.Entry
+    +variable_sexo : tk.StringVar
+    +campo_telefono : tk.Entry
+    +campo_correo : tk.Entry
+    +etiqueta_mensaje : tk.Label
+    +boton_guardar : Boton
+    +aviso_telefono : tk.Label
+    +construir() void
+    #_construir_tabla() void
+    #_cargar_tabla() void
+    #_seleccionar_fila(_evento: tk.Event) void
+    #_construir_formulario() void
+    #_fila_texto(padre: tk.Widget, fila: int, etiqueta: tk.Label) tk.Entry
+    #_fila_telefono(padre: tk.Widget, fila: int) tk.Entry
+    #_etiqueta_campo(padre: tk.Widget, fila: int, etiqueta: tk.Label) void
+    #_fila_fecha(padre: tk.Widget, fila: int) tk.Entry
+    #_seleccionar_fecha_calendario(fecha: date, ventana: tk.Toplevel) void
+    #_resolver_fecha_inicial_calendario(texto: str, hoy: str) str
+    #_abrir_calendario() void
+    #_nuevo_paciente() void
+    #_guardar() void
+    #_confirmar_eliminar() void
+    #_mostrar_mensaje(texto: str, color: str) void
+    #_ocultar_aviso_telefono() void
+  }
+  class PaginaPersonal {
+    +controlador : ControladorPersonal
+    +id_seleccionado : int
+    +entrada_busqueda : tk.Entry
+    +tabla : ttk.Treeview
+    +campo_nombre : tk.Entry
+    +campo_apellidos : tk.Entry
+    +variable_puesto : tk.StringVar
+    +variable_vinculacion : tk.StringVar
+    +campo_cedula : tk.Entry
+    +campo_especialidad : tk.Entry
+    +etiqueta_mensaje : tk.Label
+    +boton_guardar : Boton
+    +construir() void
+    #_construir_tabla() void
+    #_cargar_tabla() void
+    #_seleccionar_fila(_evento: tk.Event) void
+    #_construir_formulario() void
+    #_fila_texto(padre: tk.Widget, fila: int, etiqueta: tk.Label) tk.Entry
+    #_nuevo_personal() void
+    #_guardar() void
+    #_confirmar_baja() void
+    #_usuario_actual() str
+    #_mostrar_mensaje(texto: str, color: str) void
+  }
+  Tk <|-- VentanaPrincipal
+  VentanaPrincipal ..> Frame : crea
+  Frame <|-- PaginaBase
+  ABC <|-- PaginaBase
+  PaginaBase <|-- PaginaCitas
+  PaginaCitas ..> Frame : crea
+  PaginaBase <|-- PaginaInicio
+  PaginaInicio ..> Frame : crea
+  Tk <|-- VentanaLogin
+  VentanaLogin ..> Frame : crea
+  PaginaBase <|-- PaginaMovimientos
+  PaginaMovimientos ..> Frame : crea
+  PaginaBase <|-- PaginaPacientes
+  PaginaPacientes ..> Frame : crea
+  PaginaBase <|-- PaginaPersonal
+  PaginaPersonal ..> Frame : crea

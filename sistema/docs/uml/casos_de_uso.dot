@@ -1,0 +1,47 @@
+digraph CasosDeUso {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=22, labelloc=t, nodesep=0.25, ranksep=1.1, pad=0.4,
+         label="Diagrama de casos de uso — Sistema Alfa Baluarte (versión implementada)\n "];
+  node  [fontname="Helvetica", fontsize=13];
+  edge  [arrowhead=none, color="#3A4A60", penwidth=1.1, fontname="Helvetica"];
+  {rank=same; profesional; recepcion; admin;}
+  profesional -> recepcion -> admin [style=invis];
+
+  recepcion   [label="Recepción", shape=none, image="actor.png", labelloc=b, height=1.6, fontsize=15];
+  profesional [label="Profesional de salud", shape=none, image="actor.png", labelloc=b, height=1.6, fontsize=15];
+  admin       [label="Administración", shape=none, image="actor.png", labelloc=b, height=1.6, fontsize=15];
+
+  subgraph cluster_sistema {
+    label="Sistema de gestión clínica Alfa Baluarte"; fontsize=16; style="rounded"; color="#0F6E5C"; penwidth=2;
+    node [shape=ellipse, style=filled, fillcolor="#E2F6F2", color="#16A394"];
+
+    subgraph cluster_comun { label="Acceso"; style="dashed"; color="#A7B4C4"; fontsize=12;
+      login [label="Iniciar sesión"]; logout [label="Cerrar sesión"]; resumen [label="Consultar resumen\ndel día (Inicio)"]; }
+
+    subgraph cluster_pac { label="Pacientes"; style="dashed"; color="#A7B4C4"; fontsize=12;
+      reg_pac [label="Registrar paciente"]; edit_pac [label="Editar datos\ndel paciente"];
+      buscar_pac [label="Buscar / consultar\npaciente"]; baja_pac [label="Dar de baja\npaciente"]; }
+
+    subgraph cluster_agenda { label="Agenda de citas"; style="dashed"; color="#A7B4C4"; fontsize=12;
+      agendar [label="Agendar cita"]; editar_cita [label="Editar cita"];
+      estado [label="Confirmar / completar /\nmarcar no asistió"]; cancelar [label="Cancelar cita"];
+      consultar_agenda [label="Consultar y filtrar agenda\n(fecha, profesional, paciente)"]; }
+
+    subgraph cluster_admin { label="Administración"; style="dashed"; color="#A7B4C4"; fontsize=12;
+      personal [label="Registrar / editar\npersonal"]; baja_per [label="Dar de baja\npersonal"];
+      historial [label="Consultar historial\nde movimientos"]; reactivar [label="Reactivar paciente\no personal"]; }
+
+    node [fillcolor="#FFF6E5", color="#A86D00"];
+    validar [label="Validar disponibilidad\n(sin traslape de horario)"];
+    bitacora [label="Registrar movimiento\nen el historial"];
+  }
+
+  recepcion -> {login logout resumen reg_pac edit_pac buscar_pac baja_pac agendar editar_cita estado cancelar consultar_agenda};
+  profesional -> {login logout resumen buscar_pac consultar_agenda};
+  admin -> {personal baja_per historial reactivar};
+
+  admin -> recepcion [xlabel="hace todo lo\nde Recepción ", arrowhead=onormal, arrowsize=1.4, style=solid, fontsize=11, fontcolor="#5A6B80", penwidth=1.4];
+
+  edge [style=dashed, arrowhead=vee, color="#A86D00", fontsize=10, fontcolor="#A86D00", label="«include»"];
+  agendar -> validar; editar_cita -> validar;
+  reg_pac -> bitacora; edit_pac -> bitacora; baja_pac -> bitacora; personal -> bitacora; baja_per -> bitacora; reactivar -> bitacora;
+}
