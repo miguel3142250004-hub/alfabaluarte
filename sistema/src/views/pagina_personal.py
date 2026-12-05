@@ -26,8 +26,10 @@ from src.controllers.controlador_personal import (
 )
 
 
+# HERENCIA: PaginaPersonal es hija de PaginaBase (ver pagina_base.py).
 class PaginaPersonal(PaginaBase):
 
+    # POLIMORFISMO: sobrescribe el método abstracto PaginaBase.construir().
     def construir(self):
         self.controlador = ControladorPersonal(
             self.app.repositorios.personal,

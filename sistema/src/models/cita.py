@@ -7,6 +7,8 @@ fecha/hora y estado. `id_cita_origen` solo se usa cuando la cita viene de
 una reprogramación.
 """
 
+from src.exceptions.errores import CampoVacio, DatoInvalido
+
 ESTADOS = (
     "pendiente",
     "confirmada",
@@ -25,6 +27,14 @@ MODALIDADES = ("Presencial", "En línea")
 
 
 class Cita:
+    """Cita de un paciente con un profesional.
+
+    ENCAPSULAMIENTO: atributos privados, getters con @property y setters
+    solo para lo que se puede cambiar sin pasar por las reglas de agenda
+    (consultorio y modalidad). Fecha, hora, paciente y profesional se
+    cambian con ControladorCitas.editar_cita(), que revisa traslapes, y el
+    estado con cambiar_estado().
+    """
 
     def __init__(self, id_cita, folio, id_paciente, id_personal, id_servicio,
                  fecha, hora_inicio, hora_fin, consultorio="",
@@ -94,9 +104,22 @@ class Cita:
     def consultorio(self):
         return self.__consultorio
 
+    @consultorio.setter
+    def consultorio(self, valor):
+        consultorio = (valor or "").strip()
+        if len(consultorio) > 40:
+            raise DatoInvalido("El consultorio admite máximo 40 caracteres.")
+        self.__consultorio = consultorio
+
     @property
     def modalidad(self):
         return self.__modalidad
+
+    @modalidad.setter
+    def modalidad(self, valor):
+        if valor not in MODALIDADES:
+            raise DatoInvalido("Selecciona una modalidad válida.")
+        self.__modalidad = valor
 
     @property
     def estado(self):
@@ -115,6 +138,10 @@ class Cita:
         return self.__estado in ESTADOS_QUE_OCUPAN_AGENDA
 
     def cambiar_estado(self, nuevo_estado, motivo_cancelacion=""):
+        if nuevo_estado not in ESTADOS:
+            raise DatoInvalido("Estado de cita no válido.")
+        if nuevo_estado == "cancelada" and not (motivo_cancelacion or "").strip():
+            raise CampoVacio("Motivo de cancelación")
         self.__estado = nuevo_estado
         if nuevo_estado == "cancelada":
-            self.__motivo_cancelacion = motivo_cancelacion
+            self.__motivo_cancelacion = motivo_cancelacion.strip()

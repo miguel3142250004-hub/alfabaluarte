@@ -31,8 +31,10 @@ from src.models.paciente import ETIQUETAS_SEXO, codigo_sexo, etiqueta_sexo
 from src.exceptions.errores import CampoVacio, DatoInvalido
 
 
+# HERENCIA: PaginaPacientes es hija de PaginaBase (ver pagina_base.py).
 class PaginaPacientes(PaginaBase):
 
+    # POLIMORFISMO: sobrescribe el método abstracto PaginaBase.construir().
     def construir(self):
         self.controlador = ControladorPacientes(
             self.app.repositorios.pacientes,

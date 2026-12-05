@@ -1,9 +1,8 @@
 """
+Tema visual del sistema: colores, fuentes y estilos de ttk.
 
-Aqui vamos a poner todos los visuales,
-osea colores, diseños y cosas relacionadas
-a la vista del sistema chat :D
-
+Todas las vistas toman sus colores de COLORES y FUENTES para que la
+interfaz sea consistente y se pueda cambiar desde un solo lugar.
 """
 
 import tkinter as tk
@@ -49,14 +48,13 @@ FUENTES = {
 
 def configurar_estilos(ventana):
 
-    """ 
-    Aqui vamos a darle estilos para que se vea mas moderno uuwuwuwu
-    """
+    """Configura los estilos de ttk (tablas, listas desplegables y
+    barras de desplazamiento) con los colores de la clínica."""
 
     estilo = ttk.Style(ventana)
 
     try:
-        estilo.theme_use("clam") #AQUI clam nos permite ir cambiando colores en el tema sin errores :D
+        estilo.theme_use("clam")  # "clam" permite cambiar colores de ttk en Windows y Linux
     except tk.TclError:
         pass
 
