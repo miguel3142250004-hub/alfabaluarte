@@ -1,0 +1,76 @@
+---
+title: "Modelo: Paciente y Personal"
+---
+classDiagram
+  direction TB
+  class CampoVacio
+  class DatoInvalido
+  class Paciente {
+    -id_paciente : int
+    -folio : str
+    -nombre : str
+    -apellidos : str
+    -fecha_nacimiento : date
+    -sexo : str
+    -telefono : str
+    -correo : str
+    -estatus : str
+    +Paciente(id_paciente: int, folio: str, nombre: str, apellidos: str, fecha_nacimiento: date, sexo: str, telefono: str, correo: str, estatus: str) «create»
+    +id_paciente() int «get»
+    +folio() str «get»
+    +nombre() str «get»
+    +nombre(valor: str) void «set»
+    +apellidos() str «get»
+    +apellidos(valor: str) void «set»
+    +nombre_completo() str «get»
+    +fecha_nacimiento() date «get»
+    +fecha_nacimiento(valor: str) void «set»
+    +fecha_nacimiento_texto() str «get»
+    +sexo() str «get»
+    +sexo(valor: str) void «set»
+    +telefono() str «get»
+    +telefono(valor: str) void «set»
+    +correo() str «get»
+    +correo(valor: str) void «set»
+    +estatus() str «get»
+    +esta_activo() bool «get»
+    +dar_de_baja() void
+    +reactivar() void
+    +actualizar_datos(nombre: str, apellidos: str, telefono: str, correo: str, fecha_nacimiento: date) void
+  }
+  class Personal {
+    -id_personal : int
+    -num_empleado : str
+    -nombre : str
+    -apellidos : str
+    -puesto : str
+    -tipo_vinculacion : str
+    -cedula_profesional : str
+    -especialidad : str
+    -estatus : str
+    +Personal(id_personal: int, num_empleado: str, nombre: str, apellidos: str, puesto: str, tipo_vinculacion: str, cedula_profesional: str, especialidad: str, estatus: str) «create»
+    +id_personal() int «get»
+    +num_empleado() str «get»
+    +nombre() str «get»
+    +nombre(valor: str) void «set»
+    +apellidos() str «get»
+    +apellidos(valor: str) void «set»
+    +nombre_completo() str «get»
+    +puesto() str «get»
+    +puesto(valor: str) void «set»
+    +tipo_vinculacion() str «get»
+    +tipo_vinculacion(valor: str) void «set»
+    +cedula_profesional() str «get»
+    +cedula_profesional(valor: str) void «set»
+    +especialidad() str «get»
+    +especialidad(valor: str) void «set»
+    +estatus() str «get»
+    +esta_activo() bool «get»
+    +requiere_cedula() bool «get»
+    +dar_de_baja() void
+    +reactivar() void
+    +actualizar_datos(nombre: str, apellidos: str, puesto: str, tipo_vinculacion: str, cedula_profesional: str, especialidad: str) void
+  }
+  Paciente ..> DatoInvalido : crea
+  Personal ..> CampoVacio : crea
+  Personal ..> DatoInvalido : crea

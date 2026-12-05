@@ -1,0 +1,97 @@
+---
+title: "Vistas: componentes reutilizables"
+---
+classDiagram
+  direction TB
+  class Frame
+  class Button
+  class Entry
+  class Combobox
+  class BarraLateral {
+    +botones : dict
+    +iconos : dict
+    +logo_imagen : tk.PhotoImage
+    +BarraLateral(padre: tk.Widget, opciones: list, al_navegar: Callable) «create»
+    +marcar_activo(clave_activa: str) void
+  }
+  class Boton {
+    +Boton(padre: tk.Widget, texto: str, comando: Callable, tipo: str) «create»
+  }
+  class BotonContorno {
+    +color : str
+    +boton : tk.Button
+    +BotonContorno(padre: tk.Widget, texto: str, comando: Callable, color: str, color_hover: str, **opciones) «create»
+    +habilitar(habilitado: bool) void
+    +cambiar_texto(texto: str) void
+  }
+  class Cabecera {
+    +icono_salir : tk.PhotoImage
+    +Cabecera(padre: tk.Widget, usuario: Usuario, al_cerrar_sesion: Callable) «create»
+  }
+  class ComboBuscable {
+    #todas : list
+    #ventana : tk.Toplevel
+    #lista : list
+    #coincidencias : list
+    +ComboBuscable(padre: tk.Widget, opciones: tuple, textvariable: tk.StringVar, **kwargs) «create»
+    +establecer_opciones(opciones: list) void
+    +valor_seleccionado() str
+    +limpiar() void
+    #_restaurar_lista_completa() void
+    #_al_escribir(evento: tk.Event) void
+    #_mostrar_sugerencias() void
+    #_cerrar_sugerencias() void
+    #_sugerencias_visibles() bool
+    #_mover_abajo(_evento: tk.Event) str
+    #_mover_arriba(_evento: tk.Event) str
+    #_mover_seleccion(paso: str) void
+    #_aceptar(_evento: tk.Event) str
+    #_clic_en_lista(_evento: tk.Event) void
+    #_elegir(opcion: str) void
+    #_autocompletar_si_es_unica() void
+    #_al_perder_foco(_evento: tk.Event) void
+    #_cerrar_si_foco_fuera() void
+  }
+  class EncabezadoPagina {
+    +EncabezadoPagina(padre: tk.Widget, titulo: tk.Label, descripcion: str, texto_boton: str, comando_boton: str) «create»
+  }
+  class EntradaRestringida {
+    +al_rechazar : str
+    +EntradaRestringida(padre: tk.Widget, al_rechazar: str, **kwargs) «create»
+    +permite(texto: str) bool
+    +reformatear(texto: str) str
+    #_validar_tecla(texto_propuesto: str) bool
+    #_reemplazar_texto(texto: str) void
+    #_autoformato(evento: tk.Event) void
+  }
+  class EntradaFecha {
+    +permite(texto: str) str
+    +reformatear(texto: str) str
+  }
+  class EntradaHora {
+    +permite(texto: str) str
+    +reformatear(texto: str) str
+  }
+  class EntradaNumerica {
+    +max_digitos : str
+    +EntradaNumerica(padre: tk.Widget, max_digitos: int, **kwargs) «create»
+    +permite(texto: str) str
+  }
+  class EntradaConsultorio {
+    +permite(texto: str) str
+  }
+  Frame <|-- BarraLateral
+  BarraLateral ..> Button : crea
+  Button <|-- Boton
+  Frame <|-- BotonContorno
+  BotonContorno ..> Button : crea
+  Frame <|-- Cabecera
+  Cabecera ..> BotonContorno : crea
+  Combobox <|-- ComboBuscable
+  Frame <|-- EncabezadoPagina
+  EncabezadoPagina ..> Boton : crea
+  Entry <|-- EntradaRestringida
+  EntradaRestringida <|-- EntradaFecha
+  EntradaRestringida <|-- EntradaHora
+  EntradaRestringida <|-- EntradaNumerica
+  EntradaRestringida <|-- EntradaConsultorio

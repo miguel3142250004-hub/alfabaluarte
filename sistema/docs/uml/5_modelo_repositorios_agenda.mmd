@@ -1,0 +1,46 @@
+---
+title: "Modelo: repositorios de citas, servicios e historial"
+---
+classDiagram
+  direction TB
+  class Exception
+  class TraslapeDeHorarioError {
+  }
+  class RepositorioCitas {
+    #fabrica_conexiones : FabricaConexiones
+    +RepositorioCitas(fabrica_conexiones: FabricaConexiones) «create»
+    #_desde_fila(fila: tuple) Cita
+    #_consulta() str
+    #_existe_traslape(cursor: Cursor, id_personal: int, fecha: date, hora_inicio: time, hora_fin: time, excluir_id: int) bool
+    +listar(fecha: date, id_personal: int, id_paciente: int) list
+    +buscar_por_id(id_cita: int) Cita
+    +existe_traslape(id_personal: int, fecha: date, hora_inicio: time, hora_fin: time, excluir_id: int) bool
+    +agregar(id_paciente: int, id_personal: int, id_servicio: int, fecha: date, hora_inicio: time, hora_fin: time, consultorio: str, modalidad: str) Cita
+    +actualizar(id_cita: int, id_paciente: int, id_personal: int, id_servicio: int, fecha: date, hora_inicio: time, hora_fin: time, consultorio: str, modalidad: str) Cita
+    +cambiar_estado(id_cita: int, nuevo_estado: str, motivo_cancelacion: str) Cita
+  }
+  class RepositorioMovimientos {
+    #fabrica_conexiones : FabricaConexiones
+    +RepositorioMovimientos(fabrica_conexiones: FabricaConexiones) «create»
+    #_desde_fila(fila: tuple) Movimiento
+    +registrar(accion: str, tabla: str, id_registro: int, referencia: str, nombre_registro: str, descripcion: str, usuario: Usuario, fecha_hora: datetime) Movimiento
+    +listar(tabla: str, accion: str, texto: str) list
+    +buscar_por_id(id_movimiento: int) Movimiento
+  }
+  class Servicio {
+    +id_servicio : int
+    +nombre : str
+    +duracion_minutos : str
+    +Servicio(id_servicio: int, nombre: str, duracion_minutos: str) «create»
+  }
+  class RepositorioServicios {
+    #fabrica_conexiones : FabricaConexiones
+    +RepositorioServicios(fabrica_conexiones: FabricaConexiones) «create»
+    #_desde_fila(fila: tuple) Servicio
+    +listar() list
+    +buscar_por_id(id_servicio: int) Servicio
+    +buscar_por_nombre(nombre: str) list
+  }
+  Exception <|-- TraslapeDeHorarioError
+  RepositorioCitas ..> TraslapeDeHorarioError : crea
+  RepositorioServicios ..> Servicio : crea

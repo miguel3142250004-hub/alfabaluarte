@@ -1,0 +1,52 @@
+---
+title: "Modelo: conexión a PostgreSQL"
+---
+classDiagram
+  direction TB
+  class RuntimeError
+  class RepositorioUsuarios
+  class RepositorioPacientes
+  class RepositorioPersonal
+  class RepositorioServicios
+  class RepositorioCitas
+  class RepositorioMovimientos
+  class ErrorConfiguracionBaseDatos {
+  }
+  class ErrorConexionBaseDatos {
+  }
+  class ConfiguracionBaseDatos {
+    <<dataclass>>
+    +host : str
+    +nombre : str
+    +usuario : str
+    +contrasena : str
+    +puerto : int
+    +desde_entorno(entorno: str) ConfiguracionBaseDatos
+  }
+  class FabricaConexiones {
+    #configuracion : ConfiguracionBaseDatos
+    +FabricaConexiones(configuracion: ConfiguracionBaseDatos) «create»
+    +conectar() Connection
+    +verificar_esquema() void
+  }
+  class RepositoriosAplicacion {
+    <<dataclass>>
+    +usuarios : RepositorioUsuarios
+    +pacientes : RepositorioPacientes
+    +personal : RepositorioPersonal
+    +servicios : RepositorioServicios
+    +citas : RepositorioCitas
+    +movimientos : RepositorioMovimientos
+  }
+  RuntimeError <|-- ErrorConfiguracionBaseDatos
+  RuntimeError <|-- ErrorConexionBaseDatos
+  ConfiguracionBaseDatos ..> ErrorConfiguracionBaseDatos : crea
+  FabricaConexiones ..> ErrorConexionBaseDatos : crea
+  FabricaConexiones ..> ErrorConfiguracionBaseDatos : crea
+  RepositoriosAplicacion *-- RepositorioUsuarios
+  RepositoriosAplicacion *-- RepositorioPacientes
+  RepositoriosAplicacion *-- RepositorioPersonal
+  RepositoriosAplicacion *-- RepositorioServicios
+  RepositoriosAplicacion *-- RepositorioCitas
+  RepositoriosAplicacion *-- RepositorioMovimientos
+  FabricaConexiones --> ConfiguracionBaseDatos
