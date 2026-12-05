@@ -245,4 +245,4 @@ class VentanaLogin(tk.Tk):
               return
 
          self.usuario_autenticado = usuario
-         self.destroy()
+         self.destroy()

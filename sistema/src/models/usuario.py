@@ -46,4 +46,4 @@ class Usuario:
     def etiqueta_rol(self):
         return "ADMINISTRACIÓN" if self.es_administrador else "TRABAJADOR"
 
-    
+    

@@ -89,4 +89,4 @@ class Cabecera(tk.Frame):
             boton_salir.boton.configure(image=self.icono_salir)
         except tk.TclError:
             pass
-        boton_salir.pack(side="left", padx=(18, 0))
+        boton_salir.pack(side="left", padx=(18, 0))
