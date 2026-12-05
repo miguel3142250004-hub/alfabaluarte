@@ -23,6 +23,8 @@ RE_HORA = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 RE_CONSULTORIO = re.compile(r"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 .#/\-]{1,40}$")
 # Si la cita no tiene servicio, dura esto:
 DURACION_SIN_SERVICIO_MIN = 60
+# Estados en los que una cita todavía se puede modificar.
+ESTADOS_EDITABLES = ("pendiente", "confirmada", "reprogramada")
 
 class ControladorCitas:
 
@@ -109,13 +111,16 @@ class ControladorCitas:
 
     # ---------- operaciones ----------
 
-    def listar_citas(self, fecha_texto=""):
+    def listar_citas(self, fecha_texto="", id_personal=None, id_paciente=None):
+        """Filtra por fecha, profesional y/o paciente (cualquiera puede ir vacío)."""
         fecha = self._fecha_desde_texto(fecha_texto) if fecha_texto.strip() else None
-        return self.repositorio.listar(fecha)
+        return self.repositorio.listar(fecha, id_personal, id_paciente)
 
-    def agendar_cita(self, id_paciente, id_personal, nombre_servicio,
-                       fecha_texto, hora_inicio_texto, consultorio="",
-                       modalidad="Presencial"):
+    def _validar_datos_cita(self, id_paciente, id_personal, nombre_servicio,
+                            fecha_texto, hora_inicio_texto, consultorio):
+        """Reglas comunes a agendar y editar. Devuelve los datos ya listos
+        para el repositorio: (id_servicio, fecha, hora_inicio, hora_fin,
+        consultorio)."""
         # CampoVacio recibe el NOMBRE del campo y arma el mensaje ella sola
         # (mismo criterio que Pacientes y Personal).
         if id_paciente is None:
@@ -153,12 +158,56 @@ class ControladorCitas:
         fin_dt = inicio_dt + timedelta(minutes=duracion)
         if fin_dt.date() != fecha:
             raise DatoInvalido("La cita debe terminar el mismo día.")
-        hora_fin = fin_dt.time()
+        return (
+            servicio.id_servicio if servicio else None,
+            fecha, hora_inicio, fin_dt.time(), consultorio,
+        )
 
+    def agendar_cita(self, id_paciente, id_personal, nombre_servicio,
+                       fecha_texto, hora_inicio_texto, consultorio="",
+                       modalidad="Presencial"):
+        id_servicio, fecha, hora_inicio, hora_fin, consultorio = (
+            self._validar_datos_cita(
+                id_paciente, id_personal, nombre_servicio,
+                fecha_texto, hora_inicio_texto, consultorio,
+            )
+        )
         try:
             return self.repositorio.agregar(
-                id_paciente, id_personal,
-                servicio.id_servicio if servicio else None, fecha,
+                id_paciente, id_personal, id_servicio, fecha,
+                hora_inicio, hora_fin, consultorio, modalidad,
+            )
+        except TraslapeDeHorarioError as error:
+            raise DatoInvalido(str(error))
+
+    def obtener_cita(self, id_cita):
+        return self.repositorio.buscar_por_id(id_cita)
+
+    @staticmethod
+    def se_puede_editar(cita):
+        """Solo se editan citas que todavía no pasan: pendientes,
+        confirmadas o reprogramadas."""
+        return cita is not None and cita.estado in ESTADOS_EDITABLES
+
+    def editar_cita(self, id_cita, id_paciente, id_personal, nombre_servicio,
+                    fecha_texto, hora_inicio_texto, consultorio="",
+                    modalidad="Presencial"):
+        cita = self.repositorio.buscar_por_id(id_cita)
+        if cita is None:
+            raise DatoInvalido("Selecciona una cita de la tabla primero.")
+        if not self.se_puede_editar(cita):
+            raise DatoInvalido(
+                f"Una cita \"{cita.estado}\" ya no se puede modificar."
+            )
+        id_servicio, fecha, hora_inicio, hora_fin, consultorio = (
+            self._validar_datos_cita(
+                id_paciente, id_personal, nombre_servicio,
+                fecha_texto, hora_inicio_texto, consultorio,
+            )
+        )
+        try:
+            return self.repositorio.actualizar(
+                id_cita, id_paciente, id_personal, id_servicio, fecha,
                 hora_inicio, hora_fin, consultorio, modalidad,
             )
         except TraslapeDeHorarioError as error:

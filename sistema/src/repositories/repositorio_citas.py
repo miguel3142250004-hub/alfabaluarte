@@ -71,13 +71,19 @@ class RepositorioCitas:
         )
         return cursor.fetchone() is not None
 
-    def listar(self, fecha=None):
+    def listar(self, fecha=None, id_personal=None, id_paciente=None):
+        """Citas ordenadas por fecha y hora, con filtros opcionales."""
         consulta = self._consulta()
-        parametros = ()
-        if fecha is not None:
-            consulta += " WHERE fecha = %s"
-            parametros = (fecha,)
+        condiciones, parametros = [], []
+        for columna, valor in (("fecha", fecha), ("id_personal", id_personal),
+                               ("id_paciente", id_paciente)):
+            if valor is not None:
+                condiciones.append(f"{columna} = %s")
+                parametros.append(valor)
+        if condiciones:
+            consulta += " WHERE " + " AND ".join(condiciones)
         consulta += " ORDER BY fecha, hora_inicio"
+        parametros = tuple(parametros)
         with self._fabrica_conexiones.conectar() as conexion:
             with conexion.cursor() as cursor:
                 cursor.execute(consulta, parametros)
@@ -162,6 +168,54 @@ class RepositorioCitas:
             consultorio,
             modalidad,
         )
+
+    def actualizar(self, id_cita, id_paciente, id_personal, id_servicio, fecha,
+                   hora_inicio, hora_fin, consultorio="", modalidad="Presencial"):
+        """Modifica los datos de una cita (no su estado).
+
+        Usa el mismo candado y la misma revisión de traslape que `agregar`,
+        excluyendo a la propia cita para que no choque consigo misma.
+        """
+        try:
+            with self._fabrica_conexiones.conectar() as conexion:
+                with conexion.cursor() as cursor:
+                    cursor.execute(
+                        "SELECT pg_advisory_xact_lock(%s, %s)",
+                        (self._ESPACIO_BLOQUEO, id_personal),
+                    )
+                    if self._existe_traslape(
+                        cursor, id_personal, fecha, hora_inicio, hora_fin,
+                        excluir_id=id_cita,
+                    ):
+                        raise TraslapeDeHorarioError(
+                            "El profesional ya tiene otra cita que se cruza con ese horario."
+                        )
+                    cursor.execute(
+                        """
+                        UPDATE clinica.citas
+                        SET id_paciente = %s, id_personal = %s,
+                            id_servicio = %s, fecha = %s, hora_inicio = %s,
+                            hora_fin = %s, consultorio = %s, modalidad = %s
+                        WHERE id_cita = %s
+                        RETURNING id_cita
+                        """,
+                        (
+                            id_paciente, id_personal, id_servicio, fecha,
+                            hora_inicio, hora_fin, consultorio or None,
+                            modalidad, id_cita,
+                        ),
+                    )
+                    existe = cursor.fetchone() is not None
+        except psycopg.errors.UniqueViolation as error:
+            if getattr(error.diag, "constraint_name", None) in (
+                "ux_citas_personal",
+                "ux_citas_paciente",
+            ):
+                raise TraslapeDeHorarioError(
+                    "El horario solicitado ya está ocupado."
+                ) from error
+            raise
+        return self.buscar_por_id(id_cita) if existe else None
 
     def cambiar_estado(self, id_cita, nuevo_estado, motivo_cancelacion=""):
         with self._fabrica_conexiones.conectar() as conexion:
