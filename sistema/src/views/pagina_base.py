@@ -1,18 +1,23 @@
 """
+Clase base (molde) de todas las pantallas del sistema.
 
-okey esto esta medio raro de explicar pero ahi va
-este archivo ba ser como un "molde" osea que aqui vamos a heredar 
-todas las pantallas del sistema, que pantallas?
-bueno, la de inicio que es la que se ejecuta primero, y posteriormente,
-pacientes, o agendas o lo que pongamos etc,  bamos a crear un metodo
-aqui para que a raiz de este archivo se puedan heredar esas pantallas entre si
-vale tios? les gou
+HERENCIA Y POLIMORFISMO
+-----------------------
+PaginaBase es una clase abstracta (ABC). De ella heredan:
 
-es decir es como un molde que todas las pantallas van a usar pues 
-para que funcionen correctamente y tengan como una tipo sinergia entre si vale tios
+    PaginaBase
+    ├── PaginaInicio
+    ├── PaginaPacientes
+    ├── PaginaCitas
+    ├── PaginaPersonal
+    └── PaginaMovimientos  (Historial)
 
-es la "base" precisamente que todas las paginas seguiran
-
+- Herencia: cada pantalla hereda el fondo, la referencia a la ventana
+  principal (`app`) y el flujo de creación (__init__ llama a construir()).
+- Polimorfismo: cada hija SOBRESCRIBE el método abstracto `construir()`
+  con su propia interfaz. La ventana principal solo hace
+  `ClasePagina(contenedor, app)` sin saber qué pantalla es, y cada una se
+  dibuja a su manera.
 """
 
 from abc import ABC, abstractmethod
@@ -20,19 +25,21 @@ from abc import ABC, abstractmethod
 import tkinter as tk
 from src.views.theme import COLORES
 
+
 class PaginaBase(tk.Frame, ABC):
 
-    #el atributo app es para que cada pantallapueda pedir las mismas cosas
-    #tipo como cambiar de pantallas entre si, por la misma herencia que aplicaremos
+    # `app` es la ventana principal: cualquier pantalla puede pedirle, por
+    # ejemplo, cambiar de página o saber qué usuario inició sesión.
 
     def __init__(self, padre, app):
         super().__init__(padre, bg=COLORES["fondo"])
 
-        self.app = app #Es la ventana principal osea va estar disponibles en todos los apartados o metodos pues
+        self.app = app
         self.grid_columnconfigure(0, weight=1)
 
         self.construir()
 
     @abstractmethod
     def construir(self):
-        pass
+        """Método abstracto: cada pantalla hija lo SOBRESCRIBE para crear
+        sus propios elementos (polimorfismo)."""

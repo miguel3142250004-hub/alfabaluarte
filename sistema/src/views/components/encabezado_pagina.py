@@ -1,7 +1,7 @@
 """
-Ps denuevo como el nombre le dice es el encabezado de cada pagina chat,
-y ps otravez de aqui mismo lo reutilizamosh
-
+Encabezado de cada página: título, descripción y, opcionalmente, un
+botón de acción principal (por ejemplo "+ Nuevo paciente"). Lo reutilizan
+todas las pantallas.
 """
 
 import tkinter as tk

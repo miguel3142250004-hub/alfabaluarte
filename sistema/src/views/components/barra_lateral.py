@@ -1,9 +1,8 @@
 """
-Este va ser un componente chat ya que solo lo haremos una vez
-y lo reutilizaremos en todos lados oki babys uwu
+Barra lateral (menú principal) del sistema.
 
-y va ser la barra lateral del sistema uwu
-bueno si es que se queda veda capaz y se va a la chingada ñya
+Muestra el logo, una opción por módulo con su ícono y un aviso inferior.
+Se construye una sola vez y marca en turquesa la opción activa.
 """
 import tkinter as tk
 from pathlib import Path

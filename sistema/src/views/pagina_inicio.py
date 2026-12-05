@@ -34,8 +34,10 @@ ESTILO_ESTADO = {
 }
 
 
+# HERENCIA: PaginaInicio es hija de PaginaBase (ver pagina_base.py).
 class PaginaInicio(PaginaBase):
 
+    # POLIMORFISMO: sobrescribe el método abstracto PaginaBase.construir().
     def construir(self):
         self.controlador = ControladorInicio(
             self.app.repositorios.citas,

@@ -1,7 +1,7 @@
 import tkinter as tk
 from pathlib import Path
 
-from src.exceptions.errores import CampoVacio, ErorDeAplicacion
+from src.exceptions.errores import CampoVacio, ErrorDeAplicacion
 from src.config.base_datos import ErrorConexionBaseDatos
 from src.views.theme import COLORES, FUENTES, configurar_estilos
 from src.views.components.boton import Boton
@@ -71,7 +71,7 @@ class VentanaLogin(tk.Tk):
 
             tk.Label(
             panel,
-            text="Administra pacientes, personal y citas de la clínica Alfa Baluarte :D.",
+            text="Administra pacientes, personal y citas de la clínica Alfa Baluarte.",
             bg=COLORES["navy"], fg="#C0CCDA",
             font=("Arial", 11), anchor="w", justify="left", wraplength=280,
             ).pack(fill="x", padx=44)
@@ -235,7 +235,7 @@ class VentanaLogin(tk.Tk):
          except ErrorConexionBaseDatos as error:
               self._mostrar_error("No hay conexión con la base de datos.", str(error), self.marco_clave)
               return
-         except ErorDeAplicacion as error:
+         except ErrorDeAplicacion as error:
               self._mostrar_error("No se pudo iniciar sesión.", str(error), self.marco_clave)
               return
          except Exception:

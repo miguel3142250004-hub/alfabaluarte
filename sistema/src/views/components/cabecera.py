@@ -1,7 +1,7 @@
 """
-este va ser como el header de todo el proyecto es un"
-"componente por lo mismo del  de barra lateral chicles uwu
-
+Cabecera superior del sistema: título, rol, iniciales y nombre del
+usuario, y botón para cerrar sesión. Se crea una sola vez y se reutiliza
+en todas las pantallas.
 """
 
 import tkinter as tk
@@ -19,11 +19,8 @@ def iniciales(nombre_completo):
 
 class Cabecera(tk.Frame):
 
-#Siempre qeu pongamos padre en un parametro, se refiere a que 
-#va ser como ese contenedor principal, de la ventana donde va salir esto
-#tipo es la caja principal de la cabecera y en la barra lateral
-#era la caja principal donde se guarda todo lo de la barra lateral
-#esto para que ps chat, todo este guardado es como si fueran objetos justamebnte XDXDXdDxdX
+    # "padre" es el contenedor (Frame o ventana) donde se coloca la
+    # cabecera; el mismo criterio se usa en todos los componentes.
     def __init__(self, padre, usuario, al_cerrar_sesion):
         super().__init__(
             padre, bg=COLORES["blanco"], height=76,

@@ -50,8 +50,10 @@ from src.controllers.controlador_citas import (
 )
 
 
+# HERENCIA: PaginaCitas es hija de PaginaBase (ver pagina_base.py).
 class PaginaCitas(PaginaBase):
 
+    # POLIMORFISMO: sobrescribe el método abstracto PaginaBase.construir().
     def construir(self):
         self.controlador = ControladorCitas(
             self.app.repositorios.citas,

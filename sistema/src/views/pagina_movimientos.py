@@ -24,8 +24,10 @@ from src.controllers.controlador_movimientos import ControladorMovimientos, TODO
 from src.exceptions.errores import CampoVacio, DatoInvalido
 
 
+# HERENCIA: PaginaMovimientos es hija de PaginaBase (ver pagina_base.py).
 class PaginaMovimientos(PaginaBase):
 
+    # POLIMORFISMO: sobrescribe el método abstracto PaginaBase.construir().
     def construir(self):
         self.controlador = ControladorMovimientos(self.app.repositorios)
         self.id_seleccionado = None

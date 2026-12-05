@@ -5,10 +5,17 @@ Representa un registro de la tabla `pacientes` del esquema `clinica` (A09):
 folio, nombre, apellidos, fecha de nacimiento, sexo, teléfono, correo
 (opcional) y estatus (activo/baja).
 
-Los atributos son privados y se exponen como propiedades de solo lectura,
-igual que la clase Usuario del módulo de login, para no comparar ni
-modificar los datos directamente desde las vistas.
+ENCAPSULAMIENTO: los atributos son privados (doble guion bajo) y no se
+pueden modificar desde fuera de la clase. Se crean con el constructor, se
+leen con getters (@property) y los datos editables se cambian solo con
+setters (@<atributo>.setter), que validan el valor antes de guardarlo.
+El identificador y el folio no tienen setter: los asigna la base de datos.
 """
+
+import re
+from datetime import date
+
+from src.exceptions.errores import CampoVacio, DatoInvalido
 
 # Código guardado en la BD (clinica.pacientes.sexo) -> texto en pantalla.
 # None = el paciente prefiere no decirlo (la columna acepta NULL).
@@ -32,6 +39,14 @@ def codigo_sexo(etiqueta):
         if etiqueta in (texto, codigo):
             return codigo
     return None
+
+
+def _texto_obligatorio(valor, campo):
+    """Regresa el texto sin espacios de más o lanza CampoVacio."""
+    texto = (valor or "").strip()
+    if not texto:
+        raise CampoVacio(campo)
+    return texto
 
 
 class Paciente:
@@ -70,9 +85,17 @@ class Paciente:
     def nombre(self):
         return self.__nombre
 
+    @nombre.setter
+    def nombre(self, valor):
+        self.__nombre = _texto_obligatorio(valor, "Nombre(s)")
+
     @property
     def apellidos(self):
         return self.__apellidos
+
+    @apellidos.setter
+    def apellidos(self, valor):
+        self.__apellidos = _texto_obligatorio(valor, "Apellidos")
 
     @property
     def nombre_completo(self):
@@ -81,6 +104,14 @@ class Paciente:
     @property
     def fecha_nacimiento(self):
         return self.__fecha_nacimiento
+
+    @fecha_nacimiento.setter
+    def fecha_nacimiento(self, valor):
+        if not isinstance(valor, date):
+            raise DatoInvalido("La fecha de nacimiento no es válida.")
+        if valor > date.today():
+            raise DatoInvalido("La fecha de nacimiento no puede ser futura.")
+        self.__fecha_nacimiento = valor
 
     @property
     def fecha_nacimiento_texto(self):
@@ -91,13 +122,34 @@ class Paciente:
     def sexo(self):
         return self.__sexo
 
+    @sexo.setter
+    def sexo(self, valor):
+        """Acepta el código ('F') o la etiqueta ('Femenino')."""
+        if valor not in SEXOS and valor not in ETIQUETAS_SEXO:
+            raise DatoInvalido("Selecciona una opción de sexo válida.")
+        self.__sexo = codigo_sexo(valor)
+
     @property
     def telefono(self):
         return self.__telefono
 
+    @telefono.setter
+    def telefono(self, valor):
+        telefono = (valor or "").strip()
+        if telefono and not re.fullmatch(r"[0-9]{10}", telefono):
+            raise DatoInvalido("El teléfono debe tener 10 dígitos.")
+        self.__telefono = telefono
+
     @property
     def correo(self):
         return self.__correo
+
+    @correo.setter
+    def correo(self, valor):
+        correo = (valor or "").strip()
+        if correo and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", correo):
+            raise DatoInvalido("El correo no tiene un formato válido.")
+        self.__correo = correo
 
     @property
     def estatus(self):
@@ -122,13 +174,14 @@ class Paciente:
         correo=None,
         fecha_nacimiento=None,
     ):
-        if nombre:
-            self.__nombre = nombre
-        if apellidos:
-            self.__apellidos = apellidos
-        if telefono:
-            self.__telefono = telefono
+        """Cambia varios datos a la vez usando los setters (y sus validaciones)."""
+        if nombre is not None:
+            self.nombre = nombre
+        if apellidos is not None:
+            self.apellidos = apellidos
+        if telefono is not None:
+            self.telefono = telefono
         if correo is not None:
-            self.__correo = correo
+            self.correo = correo
         if fecha_nacimiento is not None:
-            self.__fecha_nacimiento = fecha_nacimiento
+            self.fecha_nacimiento = fecha_nacimiento

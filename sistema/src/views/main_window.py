@@ -1,11 +1,8 @@
-"""VENTANA PRINCIPAL del sistema.
-aqui practicamente acomodamos y importamos todo lo de 
-los demas archivos para que despues
-aparezca en la ejecucion :D
+"""Ventana principal del sistema.
 
-
- arma la estructura fija (menú lateral
-cabecera, pie) y decide qué pantalla se muestra en el centro.
+Arma la estructura fija (menú lateral, cabecera y pie) y decide qué
+pantalla se muestra en el centro según la opción elegida y el rol del
+usuario.
 """
 
 import tkinter as tk
