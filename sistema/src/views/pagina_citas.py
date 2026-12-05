@@ -20,7 +20,7 @@ from datetime import date
 from tkinter import ttk, messagebox, simpledialog
 
 from src.views.pagina_base import PaginaBase
-from src.views.theme import COLORES, FUENTES
+from src.views.theme import COLORES, FUENTES, rayar_filas
 from src.views.components.encabezado_pagina import EncabezadoPagina
 from src.views.components.aviso_campo import (
     crear_aviso,
@@ -28,7 +28,7 @@ from src.views.components.aviso_campo import (
     ocultar_aviso,
     ocultar_aviso_si_caracter_valido,
 )
-from src.views.components.boton import Boton, configurar_boton_secundario
+from src.views.components.boton import Boton, BotonContorno
 from src.views.components.combo_buscable import ComboBuscable
 from src.views.components.selector_fecha_hora import (
     abrir_calendario,
@@ -144,9 +144,7 @@ class PaginaCitas(PaginaBase):
         self._acomodar_acciones(acciones.winfo_width(), acciones)
 
     def _boton_accion(self, padre, texto, color, color_hover, comando):
-        boton = tk.Button(padre, text=texto, command=comando)
-        configurar_boton_secundario(boton, color, color_hover)
-        return boton
+        return BotonContorno(padre, texto, comando, color, color_hover)
 
     def _acomodar_acciones(self, ancho, marco):
         try:
@@ -225,12 +223,10 @@ class PaginaCitas(PaginaBase):
             row=1, column=3, sticky="e")
 
     def _boton_mini(self, padre, texto, comando):
-        return tk.Button(
-            padre, text=texto, command=comando, relief="flat", cursor="hand2",
-            bg=COLORES["campo"], fg=COLORES["texto"], font=("Arial", 9),
-            highlightbackground=COLORES["borde"], highlightthickness=1,
-            padx=6, pady=2,
-        )
+        boton = BotonContorno(padre, texto, comando,
+                              COLORES["texto_secundario"], COLORES["gris_claro"])
+        boton.boton.configure(fg=COLORES["texto"], font=("Arial", 9), padx=6, pady=2)
+        return boton
 
     def _filtro_borrado(self, evento):
         if not evento.widget.get().strip():
@@ -273,6 +269,7 @@ class PaginaCitas(PaginaBase):
                     cita.estado,
                 ),
             )
+        rayar_filas(self.tabla)
 
     def _seleccionar_fila(self, _evento):
         seleccion = self.tabla.selection()
@@ -428,11 +425,10 @@ class PaginaCitas(PaginaBase):
         contenedor.grid_columnconfigure(0, weight=1)
         if boton is not None:
             texto, comando = boton
-            tk.Button(
-                contenedor, text=texto, command=comando, relief="flat",
-                cursor="hand2", bg=COLORES["azul"], fg=COLORES["blanco"],
-                font=FUENTES["boton"], padx=8,
-            ).grid(row=0, column=1, sticky="nse", padx=(6, 0))
+            boton_extra = BotonContorno(
+                contenedor, texto, comando,
+                COLORES["turquesa_oscuro"], COLORES["turquesa_claro"])
+            boton_extra.grid(row=0, column=1, sticky="nse", padx=(6, 0))
 
         entrada = crear_entrada(contenedor)
         entrada.grid(row=0, column=0, sticky="ew", ipady=5)

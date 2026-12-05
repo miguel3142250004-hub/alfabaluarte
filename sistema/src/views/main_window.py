@@ -25,11 +25,12 @@ class VentanaPrincipal(tk.Tk):
 
    
     OPCIONES_MENU = [
-        ("inicio", "⌂   Inicio", False),
-        ("pacientes", "◉   Pacientes", False),
-        ("citas", "▦   Agenda de citas", False),
-        ("personal", "☰   Personal", True),
-        ("historial", "≡   Historial", True),   # solo Administración
+        # el ícono de cada opción está en src/assets/iconos/<clave>.png
+        ("inicio", "Inicio", False),
+        ("pacientes", "Pacientes", False),
+        ("citas", "Agenda de citas", False),
+        ("personal", "Personal", True),
+        ("historial", "Historial", True),   # solo Administración
     ]
    
     PAGINAS = {

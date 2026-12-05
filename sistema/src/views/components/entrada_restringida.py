@@ -36,7 +36,7 @@ class EntradaRestringida(tk.Entry):
         self.al_rechazar = al_rechazar
         opciones = dict(
             font=FUENTES["texto"], bg=COLORES["campo"], relief="flat",
-            highlightbackground=COLORES["borde"],
+            highlightbackground=COLORES["borde_campo"],
             highlightcolor=COLORES["turquesa"], highlightthickness=1,
         )
         opciones.update(kwargs)

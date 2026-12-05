@@ -15,9 +15,9 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 from src.views.pagina_base import PaginaBase
-from src.views.theme import COLORES, FUENTES
+from src.views.theme import COLORES, FUENTES, rayar_filas, marcar_estado
 from src.views.components.encabezado_pagina import EncabezadoPagina
-from src.views.components.boton import Boton, configurar_boton_secundario
+from src.views.components.boton import Boton, BotonContorno
 from src.models.personal import PUESTOS, TIPOS_VINCULACION
 from src.controllers.controlador_personal import (
     ControladorPersonal,
@@ -68,7 +68,7 @@ class PaginaPersonal(PaginaBase):
         self.entrada_busqueda = tk.Entry(
             barra_busqueda, font=FUENTES["texto"],
             bg=COLORES["campo"], relief="flat",
-            highlightbackground=COLORES["borde"],
+            highlightbackground=COLORES["borde_campo"],
             highlightcolor=COLORES["turquesa"], highlightthickness=1,
         )
         self.entrada_busqueda.grid(row=0, column=0, sticky="ew", ipady=5, padx=(0, 10))
@@ -102,13 +102,16 @@ class PaginaPersonal(PaginaBase):
             self.tabla.delete(fila)
         filtro = self.entrada_busqueda.get()
         for empleado in self.controlador.listar_personal(filtro):
-            etiqueta_estado = "Activo" if empleado.esta_activo else "Baja"
+            etiqueta_estado = "●  Activo" if empleado.esta_activo else "○  Baja"
             self.tabla.insert(
                 "", "end", iid=str(empleado.id_personal),
                 values=(empleado.num_empleado, empleado.nombre_completo,
                         empleado.puesto, empleado.especialidad or "—",
                         etiqueta_estado),
             )
+            marcar_estado(self.tabla, str(empleado.id_personal),
+                          empleado.esta_activo)
+        rayar_filas(self.tabla)
 
     def _seleccionar_fila(self, _evento):
         seleccion = self.tabla.selection()
@@ -199,12 +202,9 @@ class PaginaPersonal(PaginaBase):
         self.boton_guardar = Boton(botones, "Guardar empleado", self._guardar)
         self.boton_guardar.grid(row=0, column=0, sticky="ew", padx=(0, 8))
 
-        boton_baja = tk.Button(
-            botones, text="Dar de baja",
-            command=self._confirmar_baja,
-        )
-        configurar_boton_secundario(
-            boton_baja, COLORES["rojo"], COLORES["rojo_claro"]
+        boton_baja = BotonContorno(
+            botones, "Dar de baja", self._confirmar_baja,
+            COLORES["rojo"], COLORES["rojo_claro"],
         )
         boton_baja.grid(row=0, column=1, sticky="ew")
 
@@ -215,7 +215,7 @@ class PaginaPersonal(PaginaBase):
         ).grid(row=fila, column=0, sticky="w", pady=(4, 2))
         entrada = tk.Entry(
             padre, font=FUENTES["texto"], bg=COLORES["campo"], relief="flat",
-            highlightbackground=COLORES["borde"],
+            highlightbackground=COLORES["borde_campo"],
             highlightcolor=COLORES["turquesa"], highlightthickness=1,
         )
         entrada.grid(row=fila + 1, column=0, sticky="ew", ipady=5)

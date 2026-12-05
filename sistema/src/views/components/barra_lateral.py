@@ -17,6 +17,7 @@ class BarraLateral(tk.Frame):
         super().__init__(padre, bg=COLORES["navy"], width=245)
         self.pack_propagate(False)
         self.botones = {}
+        self.iconos = {}
 
         logo_bloque = tk.Frame(self, bg=COLORES["navy"])
         logo_bloque.pack(fill="x", padx=22, pady=(27, 30))
@@ -62,9 +63,13 @@ class BarraLateral(tk.Frame):
         ).pack(fill="x", padx=25, pady=(0, 12))
 
         for clave, texto in opciones:
+            self.iconos[clave] = _cargar_iconos(clave)
+            icono = self.iconos[clave][0]
             boton = tk.Button(
                 self,
-                text=texto,
+                text=("   " + texto) if icono else texto,
+                image=icono or "",
+                compound="left",
                 command=lambda c=clave: al_navegar(c),
                 bg=COLORES["navy"],
                 fg="#C7D3E0",
@@ -88,22 +93,37 @@ class BarraLateral(tk.Frame):
         aviso.pack(side="bottom", fill="x", padx=16, pady=18)
 
         tk.Label(
-            aviso, text="PRIMER PROTOTIPO",
+            aviso, text="SISTEMA LOCAL",
             bg="#1B304D", fg="#76D7CA",
             font=("Arial", 8, "bold"), anchor="w",
         ).pack(fill="x", padx=13, pady=(12, 5))
 
         tk.Label(
-            aviso, text="Los registros mostrados son\nsolo información de ejemplo.",
+            aviso, text="Los datos se guardan en la\nbase de datos de la clínica.",
             bg="#1B304D", fg="#C0CCDA",
             font=("Arial", 9), justify="left", anchor="w",
         ).pack(fill="x", padx=13, pady=(0, 12))
 
     def marcar_activo(self, clave_activa):
         for clave, boton in self.botones.items():
+            normal, activo = self.iconos.get(clave, (None, None))
             if clave == clave_activa:
                 boton.configure(bg=COLORES["navy_hover"], fg="white",
-                                font=FUENTES["menu_activo"])
+                                font=FUENTES["menu_activo"],
+                                image=activo or "")
             else:
                 boton.configure(bg=COLORES["navy"], fg="#C7D3E0",
-                                font=FUENTES["menu"])
+                                font=FUENTES["menu"], image=normal or "")
+
+
+def _cargar_iconos(clave):
+    """Regresa (icono normal, icono activo) de una opción del menú.
+    Si no existe el archivo, regresa (None, None) y el botón queda solo
+    con texto (así no truena si alguien agrega una opción sin ícono)."""
+    carpeta = Path(__file__).resolve().parents[2] / "assets" / "iconos"
+    try:
+        normal = tk.PhotoImage(file=str(carpeta / f"{clave}.png"))
+        activo = tk.PhotoImage(file=str(carpeta / f"{clave}_activo.png"))
+    except tk.TclError:
+        return None, None
+    return normal, activo

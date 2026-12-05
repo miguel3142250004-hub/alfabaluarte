@@ -15,7 +15,7 @@ import calendar
 from datetime import datetime
 
 from src.views.pagina_base import PaginaBase
-from src.views.theme import COLORES, FUENTES
+from src.views.theme import COLORES, FUENTES, rayar_filas, marcar_estado
 from src.views.components.encabezado_pagina import EncabezadoPagina
 from src.views.components.aviso_campo import (
     crear_aviso,
@@ -23,7 +23,7 @@ from src.views.components.aviso_campo import (
     ocultar_aviso,
     ocultar_aviso_si_caracter_valido,
 )
-from src.views.components.boton import Boton, configurar_boton_secundario
+from src.views.components.boton import Boton, BotonContorno
 from src.views.components.entrada_restringida import DIGITOS, EntradaNumerica
 from src.views.components.entrada_texto import habilitar_borrar_por_palabra
 from src.controllers.controlador_pacientes import ControladorPacientes
@@ -78,7 +78,7 @@ class PaginaPacientes(PaginaBase):
             font=FUENTES["texto"],
             bg=COLORES["campo"],
             relief="flat",
-            highlightbackground=COLORES["borde"],
+            highlightbackground=COLORES["borde_campo"],
             highlightcolor=COLORES["turquesa"],
             highlightthickness=1,
         )
@@ -128,7 +128,7 @@ class PaginaPacientes(PaginaBase):
             self.tabla.delete(fila)
         filtro = self.entrada_busqueda.get()
         for paciente in self.controlador.listar_pacientes(filtro):
-            etiqueta_estado = "Activo" if paciente.esta_activo else "Baja"
+            etiqueta_estado = "●  Activo" if paciente.esta_activo else "○  Baja"
             self.tabla.insert(
                 "",
                 "end",
@@ -141,6 +141,9 @@ class PaginaPacientes(PaginaBase):
                     etiqueta_estado,
                 ),
             )
+            marcar_estado(self.tabla, str(paciente.id_paciente),
+                          paciente.esta_activo)
+        rayar_filas(self.tabla)
 
     def _seleccionar_fila(self, _evento):
         seleccion = self.tabla.selection()
@@ -244,13 +247,9 @@ class PaginaPacientes(PaginaBase):
         self.boton_guardar = Boton(botones, "Guardar paciente", self._guardar)
         self.boton_guardar.grid(row=0, column=0, sticky="ew", padx=(0, 8))
 
-        boton_baja = tk.Button(
-            botones,
-            text="Dar de baja",
-            command=self._confirmar_eliminar,
-        )
-        configurar_boton_secundario(
-            boton_baja, COLORES["rojo"], COLORES["rojo_claro"]
+        boton_baja = BotonContorno(
+            botones, "Dar de baja", self._confirmar_eliminar,
+            COLORES["rojo"], COLORES["rojo_claro"],
         )
         boton_baja.grid(row=0, column=1, sticky="ew")
 
@@ -261,7 +260,7 @@ class PaginaPacientes(PaginaBase):
             font=FUENTES["texto"],
             bg=COLORES["campo"],
             relief="flat",
-            highlightbackground=COLORES["borde"],
+            highlightbackground=COLORES["borde_campo"],
             highlightcolor=COLORES["turquesa"],
             highlightthickness=1,
         )
@@ -315,24 +314,17 @@ class PaginaPacientes(PaginaBase):
             font=FUENTES["texto"],
             bg=COLORES["campo"],
             relief="flat",
-            highlightbackground=COLORES["borde"],
+            highlightbackground=COLORES["borde_campo"],
             highlightcolor=COLORES["turquesa"],
             highlightthickness=1,
         )
         entrada.grid(row=0, column=0, sticky="ew", ipady=5, padx=(0, 8))
         habilitar_borrar_por_palabra(entrada)
 
-        tk.Button(
-            contenedor,
-            text="Calendario",
-            command=self._abrir_calendario,
-            bg=COLORES["azul"],
-            fg=COLORES["blanco"],
-            relief="flat",
-            cursor="hand2",
-            font=FUENTES["boton"],
-            padx=10,
-        ).grid(row=0, column=1, sticky="e")
+        boton_calendario = BotonContorno(
+            contenedor, "Calendario", self._abrir_calendario,
+            COLORES["turquesa_oscuro"], COLORES["turquesa_claro"])
+        boton_calendario.grid(row=0, column=1, sticky="nse")
         return entrada
 
     def _seleccionar_fecha_calendario(self, fecha, ventana):
