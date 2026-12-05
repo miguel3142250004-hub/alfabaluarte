@@ -14,10 +14,10 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 
 from src.views.pagina_base import PaginaBase
-from src.views.theme import COLORES, FUENTES
+from src.views.theme import COLORES, FUENTES, rayar_filas
 from src.views.components.encabezado_pagina import EncabezadoPagina
 from src.views.components.boton import (
-    configurar_boton_secundario,
+    BotonContorno,
     habilitar_boton_secundario,
 )
 from src.controllers.controlador_movimientos import ControladorMovimientos, TODOS
@@ -60,7 +60,7 @@ class PaginaMovimientos(PaginaBase):
 
         self.entrada_busqueda = tk.Entry(
             barra, font=FUENTES["texto"], bg=COLORES["campo"], relief="flat",
-            highlightbackground=COLORES["borde"],
+            highlightbackground=COLORES["borde_campo"],
             highlightcolor=COLORES["turquesa"], highlightthickness=1,
         )
         self.entrada_busqueda.grid(row=0, column=0, sticky="ew", ipady=5, padx=(0, 10))
@@ -125,6 +125,7 @@ class PaginaMovimientos(PaginaBase):
                 values=(m.fecha_hora_texto, m.modulo, m.accion, m.referencia,
                         m.nombre_registro, m.descripcion or "—", m.nombre_usuario),
             )
+        rayar_filas(self.tabla)
         if movimientos:
             self.etiqueta_total.configure(
                 text=f"{len(movimientos)} movimiento(s)",
@@ -157,11 +158,9 @@ class PaginaMovimientos(PaginaBase):
         )
         self.etiqueta_detalle.grid(row=1, column=0, sticky="w", pady=(6, 0))
 
-        self.boton_reactivar = tk.Button(
-            abajo, text="Reactivar registro", command=self._reactivar,
-        )
-        configurar_boton_secundario(
-            self.boton_reactivar, COLORES["verde"], COLORES["verde_claro"]
+        self.boton_reactivar = BotonContorno(
+            abajo, "Reactivar registro", self._reactivar,
+            COLORES["verde"], COLORES["verde_claro"],
         )
         habilitar_boton_secundario(self.boton_reactivar, False)
         self.boton_reactivar.grid(row=0, column=1, rowspan=2, sticky="e")

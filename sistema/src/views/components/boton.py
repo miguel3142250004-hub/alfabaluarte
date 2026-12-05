@@ -67,6 +67,9 @@ def configurar_boton_secundario(boton, color, color_hover):
 
 
 def habilitar_boton_secundario(boton, habilitado):
+    if isinstance(boton, BotonContorno):
+        boton.habilitar(habilitado)
+        return
     if habilitado:
         color = getattr(boton, "_color_secundario", COLORES["texto"])
         boton.configure(
@@ -102,3 +105,29 @@ def _salir_boton_secundario(evento):
     if str(boton.cget("state")) == "disabled":
         return
     boton.configure(bg=COLORES["blanco"])
+
+class BotonContorno(tk.Frame):
+    """Botón blanco con contorno de color (Calendario, Dar de baja, Cerrar
+    sesión, etc.).
+
+    En Windows, tk.Button no dibuja el contorno de "highlightbackground"
+    (solo en Linux/Mac), por eso el botón se veía como texto suelto.
+    Aquí el contorno es un Frame del color del botón con 1 px de margen,
+    así se ve igual en cualquier sistema operativo.
+    """
+
+    def __init__(self, padre, texto, comando, color, color_hover, **opciones):
+        super().__init__(padre, bg=color)
+        self.color = color
+        self.boton = tk.Button(self, text=texto, command=comando, **opciones)
+        configurar_boton_secundario(self.boton, color, color_hover)
+        self.boton.configure(highlightthickness=0)
+        self.boton.pack(fill="both", expand=True, padx=1, pady=1)
+
+    def habilitar(self, habilitado):
+        habilitar_boton_secundario(self.boton, habilitado)
+        self.boton.configure(highlightthickness=0)
+        self.configure(bg=self.color if habilitado else COLORES["borde_campo"])
+
+    def cambiar_texto(self, texto):
+        self.boton.configure(text=texto)

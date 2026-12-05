@@ -20,7 +20,10 @@ COLORES = {
     "texto": "#172B4D",             # texto principal (casi negro)
     "texto_secundario": "#748198",  # texto gris para descripciones
     "borde": "#E3EAF2",             # líneas finas alrededor de tarjetas
-    "campo": "#F8FAFD",             # fondo de campos de texto
+    "campo": "#FFFFFF",             # fondo de campos de texto (blanco para que resalte)
+    "borde_campo": "#A7B4C4",       # contorno de campos y tablas: más marcado que "borde"
+    "fila_par": "#F5F8FB",          # fondo de las filas pares de las tablas (rayado)
+    "encabezado_tabla": "#E4EAF1",  # fondo de los encabezados de las tablas
     "azul": "#377DCC",              # acento azul
     "amarillo": "#A86D00",          # acento amarillo (pendiente)
     "verde": "#16794B",             # acento verde (confirmada)
@@ -66,17 +69,23 @@ def configurar_estilos(ventana):
         foreground = COLORES["texto"],
         fieldbackground = COLORES["blanco"],
         rowheight = 34,
-        borderwidth = 0,
+        borderwidth = 1,
+        bordercolor = COLORES["borde_campo"],
+        lightcolor = COLORES["borde_campo"],
+        darkcolor = COLORES["borde_campo"],
         font = ("Arial", 10),
     )
 
 #ENCABEZADOS:
     estilo.configure(
         "Treeview.Heading",
-        background="#EDF2F7",
-        foreground="#43536B",
+        background=COLORES["encabezado_tabla"],
+        foreground=COLORES["texto"],
         font=("Arial", 9, "bold"),
         relief="flat",
+        bordercolor=COLORES["borde_campo"],
+        lightcolor=COLORES["encabezado_tabla"],
+        darkcolor=COLORES["borde_campo"],
         padding=(10, 10),
     )
 
@@ -85,4 +94,54 @@ def configurar_estilos(ventana):
         background = [("selected", COLORES["turquesa_claro"])],
         foreground = [("selected", COLORES["texto"])],
     )
-    estilo.map("Treeview.Heading", background = [("active", "#E3EAF2")])
+    estilo.map("Treeview.Heading", background = [("active", "#D8E1EB")])
+
+#LISTAS DESPLEGABLES (Combobox): blancas y con contorno visible,
+#turquesa cuando tienen el foco, igual que los campos de texto
+    estilo.configure(
+        "TCombobox",
+        fieldbackground=COLORES["campo"],
+        background=COLORES["blanco"],
+        foreground=COLORES["texto"],
+        bordercolor=COLORES["borde_campo"],
+        lightcolor=COLORES["campo"],
+        darkcolor=COLORES["campo"],
+        arrowcolor=COLORES["texto"],
+        arrowsize=18,
+        padding=(6, 5),
+    )
+    estilo.map(
+        "TCombobox",
+        fieldbackground=[("readonly", COLORES["campo"]),
+                         ("disabled", COLORES["gris_claro"])],
+        bordercolor=[("focus", COLORES["turquesa"])],
+        background=[("active", COLORES["gris_claro"])],
+        selectbackground=[("readonly", COLORES["campo"])],
+        selectforeground=[("readonly", COLORES["texto"])],
+    )
+    ventana.option_add("*TCombobox*Listbox.font", ("Arial", 10))
+    ventana.option_add("*TCombobox*Listbox.selectBackground", COLORES["turquesa_claro"])
+    ventana.option_add("*TCombobox*Listbox.selectForeground", COLORES["texto"])
+
+    estilo.configure("Vertical.TScrollbar", background=COLORES["gris_claro"],
+                     troughcolor=COLORES["blanco"], bordercolor=COLORES["borde"],
+                     arrowcolor=COLORES["texto_secundario"])
+
+
+def rayar_filas(tabla):
+    """Pone un fondo alterno a las filas de una tabla (Treeview) para que
+    se lean mejor. Respeta las etiquetas (tags) que la fila ya tenía."""
+    tabla.tag_configure("fila_par", background=COLORES["fila_par"])
+    for indice, fila in enumerate(tabla.get_children()):
+        etiquetas = [t for t in tabla.item(fila, "tags") if t != "fila_par"]
+        if indice % 2 == 1:
+            etiquetas.append("fila_par")
+        tabla.item(fila, tags=etiquetas)
+
+
+def marcar_estado(tabla, fila, activo):
+    """Muestra en gris las filas de registros dados de baja."""
+    tabla.tag_configure("baja", foreground=COLORES["texto_secundario"])
+    if not activo:
+        etiquetas = list(tabla.item(fila, "tags")) + ["baja"]
+        tabla.item(fila, tags=etiquetas)

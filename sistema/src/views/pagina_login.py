@@ -170,7 +170,7 @@ class VentanaLogin(tk.Tk):
 
         marco = tk.Frame(
              self.formulario, bg=COLORES["campo"],
-             highlightthickness=1, highlightbackground=COLORES["borde"],
+             highlightthickness=1, highlightbackground=COLORES["borde_campo"],
         )
         marco.grid(row=fila_etiqueta + 1, column=0, sticky="ew")
 
@@ -185,7 +185,7 @@ class VentanaLogin(tk.Tk):
 
 
         entrada.bind("<FocusIn>", lambda evento: marco.configure(highlightbackground=COLORES["turquesa"]))
-        entrada.bind("<FocusOut>", lambda evento: marco.configure(highlightbackground=COLORES["borde"]))
+        entrada.bind("<FocusOut>", lambda evento: marco.configure(highlightbackground=COLORES["borde_campo"]))
         return marco, entrada
 
 
@@ -217,7 +217,7 @@ class VentanaLogin(tk.Tk):
 
     def _limpiar_bordes(self):
          for marco in (self.marco_usuario, self.marco_clave):
-              marco.configure(highlightbackground=COLORES["borde"], bg=COLORES["campo"])
+              marco.configure(highlightbackground=COLORES["borde_campo"], bg=COLORES["campo"])
 
 
     def _intentar_login(self):

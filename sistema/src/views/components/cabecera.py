@@ -5,8 +5,16 @@ este va ser como el header de todo el proyecto es un"
 """
 
 import tkinter as tk
+from pathlib import Path
+
 from src.views.theme import COLORES
-from src.views.components.boton import Boton
+from src.views.components.boton import BotonContorno
+
+
+def iniciales(nombre_completo):
+    """'Marcela Ibarra Soto' -> 'MI' (primeras letras de las dos primeras palabras)."""
+    partes = [p for p in nombre_completo.split() if p]
+    return "".join(p[0] for p in partes[:2]).upper() or "?"
 
 
 class Cabecera(tk.Frame):
@@ -57,12 +65,28 @@ class Cabecera(tk.Frame):
             font=("Arial", 8, "bold"), padx=12, pady=7,
         ).pack(side="left", padx=(0, 12))
         
+        # circulito con las iniciales del usuario
+        avatar = tk.Canvas(derecha, width=34, height=34, bg=COLORES["blanco"],
+                           highlightthickness=0)
+        avatar.create_oval(1, 1, 33, 33, fill=COLORES["turquesa_claro"],
+                           outline=COLORES["turquesa_claro"])
+        avatar.create_text(17, 17, text=iniciales(usuario.nombre_completo),
+                           fill="#137D72", font=("Arial", 9, "bold"))
+        avatar.pack(side="left", padx=(0, 8))
+
         tk.Label(
             derecha, text=usuario.nombre_completo,
             bg=COLORES["blanco"], fg=COLORES["texto"],
             font=("Arial", 9, "bold"),
         ).pack(side="left")
 
-        Boton(derecha, "Cerrar sesión", al_cerrar_sesion, tipo="secundario").pack(
-            side="left", padx=(18, 0)
-        )
+        boton_salir = BotonContorno(derecha, "Cerrar sesión  ", al_cerrar_sesion,
+                                    COLORES["rojo"], COLORES["rojo_claro"],
+                                    compound="right")
+        ruta_icono = Path(__file__).resolve().parents[2] / "assets" / "iconos" / "salir.png"
+        try:
+            self.icono_salir = tk.PhotoImage(file=str(ruta_icono))
+            boton_salir.boton.configure(image=self.icono_salir)
+        except tk.TclError:
+            pass
+        boton_salir.pack(side="left", padx=(18, 0))

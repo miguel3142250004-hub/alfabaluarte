@@ -44,6 +44,6 @@ class Usuario:
 
     @property
     def etiqueta_rol(self):
-        return "ADMINISTRACION" if self.es_administrador else "TRABAJADOR"
+        return "ADMINISTRACIÓN" if self.es_administrador else "TRABAJADOR"
 
     
