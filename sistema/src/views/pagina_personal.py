@@ -152,7 +152,7 @@ class PaginaPersonal(PaginaBase):
 
         tk.Label(
             interior, text="* Campo obligatorio (la cédula solo aplica a\n"
-                             "Médico, Terapeuta, Nutriólogo y Fisioterapeuta)",
+                             "Médico, Psicoterapeuta, Nutriólogo y Fisioterapeuta)",
             bg=COLORES["blanco"], fg=COLORES["rojo"],
             font=("Arial", 8), anchor="w", justify="left",
         ).grid(row=1, column=0, sticky="w", pady=(0, 12))

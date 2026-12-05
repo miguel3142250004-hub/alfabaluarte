@@ -19,6 +19,10 @@ PUESTOS_SIN_AGENDA = ("Administración", "Recepción")
 
 RE_FECHA = re.compile(r"^\d{2}/\d{2}/\d{4}$")
 RE_HORA = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+# Consultorio: letras, números, espacios y . - # / (máx. 40, como la BD).
+RE_CONSULTORIO = re.compile(r"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 .#/\-]{1,40}$")
+# Si la cita no tiene servicio, dura esto:
+DURACION_SIN_SERVICIO_MIN = 60
 
 class ControladorCitas:
 
@@ -86,19 +90,22 @@ class ControladorCitas:
 
     @staticmethod
     def _consultorio_desde_texto(texto):
-        """'2' -> 'Consultorio 2' (como en la BD). Vacío = sin consultorio.
+        """Acepta nombres como 'Psicoterapia A' o 'Cubículo 3'.
 
-        Solo números del 1 al 99: así nadie puede guardar letras o
-        símbolos aunque los pegue o se salte la pantalla.
+        Si solo se escribe un número ('2'), se guarda como 'Consultorio 2',
+        igual que los datos que ya existen en la BD. Vacío = sin consultorio.
         """
-        texto = (texto or "").strip()
+        texto = " ".join((texto or "").split())
         if not texto:
             return ""
-        if not (texto.isascii() and texto.isdigit()) or not 1 <= int(texto) <= 99:
+        if not RE_CONSULTORIO.match(texto):
             raise DatoInvalido(
-                "El consultorio debe ser un número del 1 al 99, por ejemplo 2."
+                "El consultorio solo admite letras, números, espacios y . - # / "
+                "(máximo 40 caracteres)."
             )
-        return f"Consultorio {int(texto)}"
+        if texto.isdigit():
+            return f"Consultorio {int(texto)}"
+        return texto
 
     # ---------- operaciones ----------
 
@@ -123,9 +130,16 @@ class ControladorCitas:
                 "o no atiende citas."
             )
 
-        servicio = self.repositorio_servicios.buscar_por_nombre(nombre_servicio)
-        if servicio is None:
-            raise CampoVacio("servicio")
+        # El servicio es opcional: sin servicio la cita dura
+        # DURACION_SIN_SERVICIO_MIN minutos.
+        servicio = None
+        if (nombre_servicio or "").strip():
+            servicio = self.repositorio_servicios.buscar_por_nombre(nombre_servicio)
+            if servicio is None:
+                raise DatoInvalido("El servicio elegido no existe.")
+        duracion = (
+            servicio.duracion_minutos if servicio else DURACION_SIN_SERVICIO_MIN
+        )
 
         if not (fecha_texto or "").strip():
             raise CampoVacio("fecha")
@@ -136,11 +150,15 @@ class ControladorCitas:
         consultorio = self._consultorio_desde_texto(consultorio)
 
         inicio_dt = datetime.combine(fecha, hora_inicio)
-        hora_fin = (inicio_dt + timedelta(minutes=servicio.duracion_minutos)).time()
+        fin_dt = inicio_dt + timedelta(minutes=duracion)
+        if fin_dt.date() != fecha:
+            raise DatoInvalido("La cita debe terminar el mismo día.")
+        hora_fin = fin_dt.time()
 
         try:
             return self.repositorio.agregar(
-                id_paciente, id_personal, servicio.id_servicio, fecha,
+                id_paciente, id_personal,
+                servicio.id_servicio if servicio else None, fecha,
                 hora_inicio, hora_fin, consultorio, modalidad,
             )
         except TraslapeDeHorarioError as error:

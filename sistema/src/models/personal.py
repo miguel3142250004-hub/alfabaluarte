@@ -15,7 +15,7 @@ conecte PostgreSQL, sin tocar el controlador ni la vista).
 PUESTOS = (
     "Administración",
     "Recepción",
-    "Terapeuta",
+    "Psicoterapeuta",
     "Médico",
     "Nutriólogo",
     "Fisioterapeuta",
@@ -26,7 +26,7 @@ PUESTOS = (
 # Puestos que, en A09, sí tienen una cédula_profesional registrada en la
 # base real — los demás (Administración, Recepción, Trabajo social,
 # Enfermería) la dejan en blanco.
-PUESTOS_CON_CEDULA = ("Médico", "Terapeuta", "Nutriólogo", "Fisioterapeuta")
+PUESTOS_CON_CEDULA = ("Médico", "Psicoterapeuta", "Nutriólogo", "Fisioterapeuta")
 
 TIPOS_VINCULACION = ("Empleado", "Prestador de servicios", "Colaborador")
 

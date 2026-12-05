@@ -53,7 +53,7 @@ class FabricaFalsa:
 class RepositorioPersonalTests(unittest.TestCase):
     def test_lista_personal_y_combina_apellidos(self):
         fila = (
-            3, "EMP-003", "Andrés", "Villa", "Ruiz", "Terapeuta",
+            3, "EMP-003", "Andrés", "Villa", "Ruiz", "Psicoterapeuta",
             "Empleado", "CED-100003", "Psicología clínica", True,
         )
         cursor = CursorFalso(resultados_todos=[fila])
@@ -84,7 +84,7 @@ class RepositorioPersonalTests(unittest.TestCase):
 
         with self.assertRaises(CedulaDuplicadaError):
             repositorio.agregar(
-                "Andrés", "Villa Ruiz", "Terapeuta", "Empleado", "CED-100003"
+                "Andrés", "Villa Ruiz", "Psicoterapeuta", "Empleado", "CED-100003"
             )
 
         self.assertEqual(len(cursor.consultas), 1)
@@ -103,11 +103,11 @@ class RepositorioPersonalTests(unittest.TestCase):
 
     def test_actualizacion_persiste_datos_y_devuelve_fila_actualizada(self):
         fila_actual = (
-            3, "EMP-003", "Andrés", "Villa", "Ruiz", "Terapeuta",
+            3, "EMP-003", "Andrés", "Villa", "Ruiz", "Psicoterapeuta",
             "Empleado", "CED-100003", "Psicología clínica", True,
         )
         fila_actualizada = (
-            3, "EMP-003", "Andrés", "Villa Ruiz", None, "Terapeuta",
+            3, "EMP-003", "Andrés", "Villa Ruiz", None, "Psicoterapeuta",
             "Empleado", "CED-100003", "Psicología clínica", True,
         )
         cursor_edicion = CursorFalso(resultados_uno=[fila_actual, None])
@@ -128,7 +128,7 @@ class RepositorioPersonalTests(unittest.TestCase):
 
     def test_baja_logica_mantiene_disponible_el_registro(self):
         fila_baja = (
-            3, "EMP-003", "Andrés", "Villa", "Ruiz", "Terapeuta",
+            3, "EMP-003", "Andrés", "Villa", "Ruiz", "Psicoterapeuta",
             "Empleado", "CED-100003", "Psicología clínica", False,
         )
         cursor_baja = CursorFalso(resultados_uno=[(3,)])

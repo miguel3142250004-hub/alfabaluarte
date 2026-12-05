@@ -30,10 +30,11 @@ from src.views.components.aviso_campo import (
 from src.views.components.boton import Boton, configurar_boton_secundario
 from src.views.components.combo_buscable import ComboBuscable
 from src.views.components.entrada_restringida import (
+    CARACTERES_CONSULTORIO,
     DIGITOS,
+    EntradaConsultorio,
     EntradaFecha,
     EntradaHora,
-    EntradaNumerica,
 )
 from src.models.cita import MODALIDADES, ESTADOS
 from src.controllers.controlador_citas import (
@@ -93,17 +94,18 @@ class PaginaCitas(PaginaBase):
         ).grid(row=0, column=1, sticky="e")
 
         columnas = ("folio", "paciente", "profesional", "servicio",
-                    "fecha", "horario", "estado")
+                    "consultorio", "fecha", "horario", "estado")
         self.tabla = ttk.Treeview(
             contenedor, columns=columnas, show="headings", selectmode="browse",
         )
         encabezados = {
-            "folio": "Folio", "paciente": "Paciente", "profesional": "Profesional",
-            "servicio": "Servicio", "fecha": "Fecha", "horario": "Horario",
-            "estado": "Estado",
+            "folio": "No.", "paciente": "Paciente", "profesional": "Profesional",
+            "servicio": "Servicio", "consultorio": "Consultorio",
+            "fecha": "Fecha", "horario": "Horario", "estado": "Estado",
         }
-        anchos = {"folio": 70, "paciente": 130, "profesional": 115,
-                  "servicio": 115, "fecha": 75, "horario": 90, "estado": 80}
+        anchos = {"folio": 45, "paciente": 125, "profesional": 115,
+                  "servicio": 105, "consultorio": 90, "fecha": 75,
+                  "horario": 90, "estado": 80}
         for clave in columnas:
             self.tabla.heading(clave, text=encabezados[clave], anchor="w")
             self.tabla.column(clave, width=anchos[clave], minwidth=55, anchor="w")
@@ -178,9 +180,9 @@ class PaginaCitas(PaginaBase):
     def _ajustar_columnas(self, evento):
         disponible = max(420, evento.width - 2)
         proporciones = (
-            ("folio", 0.10), ("paciente", 0.20), ("profesional", 0.17),
-            ("servicio", 0.17), ("fecha", 0.11), ("horario", 0.13),
-            ("estado", 0.12),
+            ("folio", 0.05), ("paciente", 0.18), ("profesional", 0.16),
+            ("servicio", 0.15), ("consultorio", 0.11), ("fecha", 0.10),
+            ("horario", 0.13), ("estado", 0.12),
         )
         for clave, proporcion in proporciones:
             self.tabla.column(
@@ -205,10 +207,11 @@ class PaginaCitas(PaginaBase):
             self.tabla.insert(
                 "", "end", iid=str(cita.id_cita),
                 values=(
-                    cita.folio,
+                    cita.numero,
                     paciente.nombre_completo if paciente else "—",
                     profesional.nombre_completo if profesional else "—",
                     servicio.nombre if servicio else "—",
+                    cita.consultorio or "—",
                     cita.fecha_texto,
                     cita.horario_texto,
                     cita.estado,
@@ -247,13 +250,13 @@ class PaginaCitas(PaginaBase):
         interior.bind("<Configure>", self._ajustar_ancho_aviso, add="+")
 
         self.combo_paciente = self._fila_combo_buscable(
-            interior, 2, "Paciente * (escribe nombre o folio)",
+            interior, 2, "Paciente * (escribe nombre o expediente)",
             self._opciones_pacientes())
         self.combo_personal = self._fila_combo_buscable(
             interior, 4, "Profesional * (escribe para buscar)",
             self._opciones_personal())
         self.combo_servicio = self._fila_combo_buscable(
-            interior, 6, "Servicio *",
+            interior, 6, "Servicio (opcional; sin servicio dura 60 min)",
             [s.nombre for s in self.controlador.listar_servicios()])
 
         self.campo_fecha = self._fila_entrada(
@@ -263,9 +266,8 @@ class PaginaCitas(PaginaBase):
             interior, 10, "Hora de inicio * (HH:MM, 24h)", EntradaHora,
             DIGITOS + ":")
         self.campo_consultorio = self._fila_entrada(
-            interior, 12, "Consultorio (número, opcional)",
-            lambda contenedor: EntradaNumerica(contenedor, max_digitos=2),
-            DIGITOS)
+            interior, 12, "Consultorio (opcional, ej. Psicoterapia A)",
+            EntradaConsultorio, CARACTERES_CONSULTORIO)
 
         self.variable_modalidad = tk.StringVar(value=MODALIDADES[0])
         self._fila_combo(interior, 14, "Modalidad", self.variable_modalidad,

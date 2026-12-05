@@ -3,7 +3,7 @@ Controlador de Personal.
 
 Reglas de negocio: nombre/apellidos obligatorios, el puesto debe ser uno
 de los válidos (A09), y la cédula profesional es obligatoria SOLO para
-los puestos que de verdad la requieren (Médico, Terapeuta, Nutriólogo,
+los puestos que de verdad la requieren (Médico, Psicoterapeuta, Nutriólogo,
 Fisioterapeuta). La vista nunca valida nada por su cuenta.
 
 Cada alta, edición, baja o reactivación queda en el historial de

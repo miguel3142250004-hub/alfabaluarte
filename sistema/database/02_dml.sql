@@ -15,9 +15,9 @@ INSERT INTO servicios (nombre, duracion_minutos) VALUES
 INSERT INTO personal (nombre, primer_apellido, segundo_apellido, puesto, tipo_vinculacion, cedula_profesional, especialidad) VALUES
 ('Marcela', 'Ibarra', 'Soto', 'Administración', 'Empleado', NULL, NULL),
 ('Laura', 'Quintero', 'Pérez', 'Recepción', 'Empleado', NULL, NULL),
-('Andrés', 'Villa', 'Ruiz', 'Terapeuta', 'Empleado', 'CED-100003', 'Psicología clínica'),
-('Sofía', 'Barraza', NULL, 'Terapeuta', 'Empleado', 'CED-100004', 'Psicología infantil'),
-('Diego', 'Cuevas', 'Lara', 'Terapeuta', 'Prestador de servicios', 'CED-100005', 'Terapia de pareja'),
+('Andrés', 'Villa', 'Ruiz', 'Psicoterapeuta', 'Empleado', 'CED-100003', 'Psicología clínica'),
+('Sofía', 'Barraza', NULL, 'Psicoterapeuta', 'Empleado', 'CED-100004', 'Psicología infantil'),
+('Diego', 'Cuevas', 'Lara', 'Psicoterapeuta', 'Prestador de servicios', 'CED-100005', 'Terapia de pareja'),
 ('Patricia', 'Herrera', 'Mora', 'Médico', 'Empleado', 'CED-100006', 'Medicina general'),
 ('Ricardo', 'Salas', 'Vega', 'Nutriólogo', 'Colaborador', 'CED-100007', 'Nutrición clínica'),
 ('Elena', 'Rangel', 'Cruz', 'Trabajo social', 'Empleado', NULL, NULL),

@@ -53,6 +53,12 @@ class Cita:
         return self.__folio
 
     @property
+    def numero(self):
+        """'CIT-000012' -> '12': el número de la cita sin prefijo ni ceros."""
+        digitos = "".join(c for c in str(self.__folio or "") if c.isdigit())
+        return str(int(digitos)) if digitos else str(self.__folio or "")
+
+    @property
     def id_paciente(self):
         return self.__id_paciente
 

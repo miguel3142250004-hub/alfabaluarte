@@ -21,6 +21,10 @@ ACCIONES = (ACCION_ALTA, ACCION_EDICION, ACCION_BAJA, ACCION_REACTIVACION)
 # tabla (como en la BD) -> nombre que ve el usuario
 MODULOS = {"personal": "Personal", "pacientes": "Pacientes"}
 
+# Los datos de ejemplo de la BD (02_dml.sql) usan otras palabras para la
+# misma acción; en pantalla se muestran con las del historial.
+ACCIONES_EQUIVALENTES = {"INSERTAR": ACCION_ALTA, "ACTUALIZAR": ACCION_EDICION}
+
 
 class Movimiento:
 
@@ -52,7 +56,7 @@ class Movimiento:
 
     @property
     def accion(self):
-        return self.__accion
+        return ACCIONES_EQUIVALENTES.get(self.__accion, self.__accion)
 
     @property
     def tabla(self):

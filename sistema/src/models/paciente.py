@@ -10,6 +10,29 @@ igual que la clase Usuario del módulo de login, para no comparar ni
 modificar los datos directamente desde las vistas.
 """
 
+# Código guardado en la BD (clinica.pacientes.sexo) -> texto en pantalla.
+# None = el paciente prefiere no decirlo (la columna acepta NULL).
+SEXOS = {
+    "F": "Femenino",
+    "M": "Masculino",
+    "O": "Otro",
+    None: "Prefiero no decir",
+}
+ETIQUETAS_SEXO = list(SEXOS.values())
+
+
+def etiqueta_sexo(codigo):
+    """'F' -> 'Femenino'; None o vacío -> 'Prefiero no decir'."""
+    return SEXOS.get(codigo or None, SEXOS[None])
+
+
+def codigo_sexo(etiqueta):
+    """'Femenino' -> 'F'. También acepta el código directo ('F')."""
+    for codigo, texto in SEXOS.items():
+        if etiqueta in (texto, codigo):
+            return codigo
+    return None
+
 
 class Paciente:
 
