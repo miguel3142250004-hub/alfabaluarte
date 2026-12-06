@@ -122,6 +122,11 @@ class Paciente:
     def sexo(self):
         return self.__sexo
 
+    @property
+    def sexo_texto(self):
+       
+        return etiqueta_sexo(self.__sexo)
+
     @sexo.setter
     def sexo(self, valor):
         """Acepta el código ('F') o la etiqueta ('Femenino')."""

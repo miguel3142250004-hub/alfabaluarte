@@ -8,6 +8,8 @@ from src.models.paciente import Paciente
 class PacienteDuplicadoError(Exception):
     """Mismo nombre + apellidos + fecha de nacimiento ya registrados (RN-01)."""
 
+SIN_CAMBIO = object()
+
 
 CONSULTA_PACIENTES = """
     SELECT p.id_paciente, p.folio, p.nombre,
@@ -202,6 +204,7 @@ class RepositorioPacientes:
         telefono=None,
         correo=None,
         fecha_nacimiento=None,
+        sexo=SIN_CAMBIO,
     ):
         with self._fabrica_conexiones.conectar() as conexion:
             with conexion.cursor() as cursor:
@@ -216,6 +219,7 @@ class RepositorioPacientes:
                 nombre_final = nombre or fila[2]
                 apellidos_final = apellidos or fila[3]
                 fecha_final = fecha_nacimiento or fila[4]
+                sexo_final = fila[5] if sexo is SIN_CAMBIO else (sexo or None)
                 if self._duplicado(
                     cursor,
                     nombre_final,
@@ -230,10 +234,16 @@ class RepositorioPacientes:
                     """
                     UPDATE clinica.pacientes
                     SET nombre = %s, primer_apellido = %s, segundo_apellido = NULL,
-                        fecha_nacimiento = %s
+                        fecha_nacimiento = %s, sexo = %s
                     WHERE id_paciente = %s
                     """,
-                    (nombre_final, apellidos_final, fecha_final, id_paciente),
+                    (
+                        nombre_final,
+                        apellidos_final,
+                        fecha_final,
+                        sexo_final,
+                        id_paciente,
+                    ),
                 )
                 if telefono:
                     self._guardar_contacto(

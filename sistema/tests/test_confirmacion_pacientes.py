@@ -186,6 +186,16 @@ class ConfirmacionVistaPacientesTests(unittest.TestCase):
         controlador.actualizar_paciente.assert_not_called()
         vista._cargar_tabla.assert_not_called()
 
+    def test_actualizar_envia_el_sexo_elegido_en_el_formulario(self):
+        vista, controlador = crear_vista(10)
+
+        with patch.object(pagina_pacientes.messagebox, "askyesno", return_value=True):
+            PaginaPacientes._guardar(vista)
+
+        self.assertEqual(
+            controlador.actualizar_paciente.call_args.kwargs["sexo"], "F"
+        )
+
     def test_formulario_invalido_no_abre_confirmacion(self):
         vista, controlador = crear_vista()
         controlador.validar_registro.side_effect = CampoVacio("nombre")
@@ -255,6 +265,88 @@ class ValidacionControladorPacientesTests(unittest.TestCase):
             "jessica@example.com",
             date(1991, 5, 13),
         )
+
+    def _actualizar(self, repositorio, **extra):
+        controlador = ControladorPacientes(repositorio)
+        return controlador.actualizar_paciente(
+            1, "Ana", "López", "6181234567", "", "12/04/1990", **extra
+        )
+
+    def test_actualizacion_envia_el_sexo_al_repositorio(self):
+        repositorio = Mock()
+        repositorio.actualizar.return_value = SimpleNamespace()
+
+        self._actualizar(repositorio, sexo="Masculino")
+        self.assertEqual(repositorio.actualizar.call_args.kwargs["sexo"], "M")
+
+        self._actualizar(repositorio, sexo="O")
+        self.assertEqual(repositorio.actualizar.call_args.kwargs["sexo"], "O")
+
+    def test_actualizacion_acepta_prefiero_no_decir_como_none(self):
+        repositorio = Mock()
+        repositorio.actualizar.return_value = SimpleNamespace()
+
+        self._actualizar(repositorio, sexo="Prefiero no decir")
+
+        self.assertIn("sexo", repositorio.actualizar.call_args.kwargs)
+        self.assertIsNone(repositorio.actualizar.call_args.kwargs["sexo"])
+
+    def test_actualizacion_sin_sexo_no_lo_manda_al_repositorio(self):
+        repositorio = Mock()
+        repositorio.actualizar.return_value = SimpleNamespace()
+
+        self._actualizar(repositorio)
+
+        self.assertNotIn("sexo", repositorio.actualizar.call_args.kwargs)
+
+    def test_actualizacion_rechaza_sexo_invalido(self):
+        repositorio = Mock()
+
+        with self.assertRaises(DatoInvalido):
+            self._actualizar(repositorio, sexo="X")
+
+        repositorio.actualizar.assert_not_called()
+
+    def test_cambio_de_sexo_queda_en_el_historial(self):
+        def paciente(sexo_texto):
+            return SimpleNamespace(
+                id_paciente=1, folio="PAC-000001", nombre_completo="Ana López",
+                nombre="Ana", apellidos="López", telefono="6181234567",
+                correo="", fecha_nacimiento_texto="12/04/1990",
+                sexo_texto=sexo_texto,
+            )
+
+        repositorio = Mock()
+        repositorio.buscar_por_id.return_value = paciente("Femenino")
+        repositorio.actualizar.return_value = paciente("Masculino")
+        historial = Mock()
+        controlador = ControladorPacientes(repositorio, historial)
+
+        controlador.actualizar_paciente(
+            1, "Ana", "López", "6181234567", "", "12/04/1990", sexo="M"
+        )
+
+        descripcion = historial.registrar.call_args.args[5]
+        self.assertIn('sexo: "Femenino" → "Masculino"', descripcion)
+
+    def test_rechaza_fecha_de_nacimiento_futura_al_registrar(self):
+        repositorio = Mock()
+        controlador = ControladorPacientes(repositorio)
+
+        with self.assertRaises(DatoInvalido):
+            controlador.validar_registro(
+                "Ana", "López", "01/01/2999", "6181234567"
+            )
+
+        repositorio.existe_duplicado.assert_not_called()
+
+    def test_rechaza_fecha_de_nacimiento_futura_al_actualizar(self):
+        controlador = ControladorPacientes(Mock())
+
+        with self.assertRaises(DatoInvalido):
+            controlador.validar_actualizacion(
+                "Ana", "López", "6181234567", "01/01/2999"
+            )
 
 
 if __name__ == "__main__":

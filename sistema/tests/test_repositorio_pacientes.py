@@ -110,6 +110,36 @@ class RepositorioPacientesTests(unittest.TestCase):
 
         self.assertEqual(len(cursor.consultas), 1)
 
+    def _actualizar_con_sexo(self, **extra):
+        fila = (
+            8, "PAC-000008", "Ana", "López", date(1990, 4, 12), "F",
+            "6181234567", "", True,
+        )
+        cursor = CursorFalso(resultados_uno=[fila, None])
+        cursor_lectura = CursorFalso(resultados_uno=[fila])
+        repositorio = RepositorioPacientes(
+            FabricaFalsa(ConexionFalsa(cursor), ConexionFalsa(cursor_lectura))
+        )
+
+        repositorio.actualizar(8, nombre="Ana", **extra)
+
+        sql, parametros = next(
+            c for c in cursor.consultas if "UPDATE clinica.pacientes" in c[0]
+        )
+        self.assertIn("sexo = %s", sql)
+        return parametros[3]
+
+    def test_actualizar_guarda_el_sexo_nuevo(self):
+        self.assertEqual(self._actualizar_con_sexo(sexo="M"), "M")
+
+    def test_actualizar_con_none_guarda_prefiero_no_decir(self):
+        self.assertIsNone(self._actualizar_con_sexo(sexo=None))
+
+    def test_actualizar_sin_sexo_conserva_el_que_ya_tenia(self):
+        self.assertEqual(self._actualizar_con_sexo(), "F")
+
+
+        
     def test_baja_logica_conserva_el_registro(self):
         fila_baja = (
             8, "PAC-000008", "Luis", "Pérez", date(1980, 1, 1), "M",

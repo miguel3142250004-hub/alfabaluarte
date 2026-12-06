@@ -554,6 +554,7 @@ class PaginaPacientes(PaginaBase):
                     correo,
                     fecha_texto,
                     usuario=_usuario_de(self),
+                    sexo=codigo_sexo(self.variable_sexo.get()),
                 )
                 self._mostrar_mensaje(
                     "Paciente actualizado. Los cambios se guardaron correctamente.",

@@ -10,15 +10,18 @@ Cada alta, edición, baja o reactivación queda en el historial de
 movimientos (repositorio_movimientos), con quién lo hizo y el motivo.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 import re
 
 from src.exceptions.errores import CampoVacio, DatoInvalido
 from src.models.movimiento import (
     ACCION_ALTA, ACCION_EDICION, ACCION_BAJA, ACCION_REACTIVACION,
 )
-from src.repositories.repositorio_pacientes import PacienteDuplicadoError
-
+from src.models.paciente import ETIQUETAS_SEXO, SEXOS, codigo_sexo
+from src.repositories.repositorio_pacientes import (
+    SIN_CAMBIO,
+    PacienteDuplicadoError,
+)
 RE_NOMBRE = re.compile(
     r"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+(?:[ '\-][A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+)*$"
 )
@@ -37,7 +40,8 @@ class ControladorPacientes:
         ("nombre", "nombre"), ("apellidos", "apellidos"),
         ("telefono", "teléfono"), ("correo", "correo"),
         ("fecha_nacimiento_texto", "fecha de nacimiento"),
-    )
+        ("sexo_texto", "sexo"),
+    )    
 
     def __init__(self, repositorio, movimientos=None):
         self.repositorio = repositorio
@@ -114,11 +118,16 @@ class ControladorPacientes:
     def _fecha_desde_texto(texto):
         """Convierte dd/mm/aaaa (lo que ve el usuario en pantalla) a date."""
         try:
-            return datetime.strptime(texto.strip(), "%d/%m/%Y").date()
+            fecha = datetime.strptime(texto.strip(), "%d/%m/%Y").date()
         except ValueError:
             raise DatoInvalido(
                 "Fecha no válida. Usa el formato dd/mm/aaaa, por ejemplo 21/11/2001."
             )
+        # la BD también lo exige (CHECK fecha_nacimiento <= CURRENT_DATE),
+        # aquí se avisa antes para que no truene con error de PostgreSQL
+        if fecha > date.today():
+            raise DatoInvalido("La fecha de nacimiento no puede ser futura.")
+        return fecha
 
     @staticmethod
     def _validar_nombre(nombre, apellidos):
@@ -216,11 +225,19 @@ class ControladorPacientes:
         correo="",
         fecha_texto=None,
         usuario=None,
+        sexo=SIN_CAMBIO,
     ):
+        # sexo: 'F', 'M', 'O', la etiqueta ("Femenino"...) o None (prefiere
+        # no decir). Si no se manda, se queda el que ya tenía.
         fecha_nacimiento = self.validar_actualizacion(
             nombre, apellidos, telefono, fecha_texto
         )
         self._validar_correo(correo)
+        argumentos_extra = {}
+        if sexo is not SIN_CAMBIO:
+            if sexo not in SEXOS and sexo not in ETIQUETAS_SEXO:
+                raise DatoInvalido("Selecciona una opción de sexo válida.")
+            argumentos_extra["sexo"] = codigo_sexo(sexo)
         actual = self.repositorio.buscar_por_id(id_paciente)
         antes = self._foto(actual) if actual else None
         paciente = self.repositorio.actualizar(
@@ -230,6 +247,7 @@ class ControladorPacientes:
             telefono.strip(),
             correo.strip(),
             fecha_nacimiento,
+            **argumentos_extra,
         )
         if paciente is not None and antes is not None:
             cambios = self._describir_cambios(antes, paciente)

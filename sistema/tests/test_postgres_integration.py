@@ -217,9 +217,11 @@ class IntegracionPostgreSQLTests(unittest.TestCase):
             self.pacientes_ids[0],
             nombre="Paciente actualizado",
             telefono="5551234567",
-            correo=f"actualizado-{self.token}@example.test",
+                       correo=f"actualizado-{self.token}@example.test",
+            sexo="O",
         )
         self.assertEqual(paciente.telefono, "5551234567")
+        self.assertEqual(paciente.sexo, "O")
         self.assertEqual(
             self.repositorios.pacientes.buscar_por_id(paciente.id_paciente).correo,
             f"actualizado-{self.token}@example.test",
