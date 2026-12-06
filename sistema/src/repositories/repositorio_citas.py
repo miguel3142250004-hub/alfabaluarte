@@ -15,6 +15,20 @@ class RepositorioCitas:
     def __init__(self, fabrica_conexiones):
         self._fabrica_conexiones = fabrica_conexiones
 
+    def listar_consultorios(self):
+        """Nombres de consultorio que ya se han usado en alguna cita."""
+        with self._fabrica_conexiones.conectar() as conexion:
+            with conexion.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT DISTINCT consultorio
+                    FROM clinica.citas
+                    WHERE consultorio IS NOT NULL AND consultorio <> ''
+                    ORDER BY consultorio
+                    """
+                )
+                return [fila[0] for fila in cursor.fetchall()]
+
     @staticmethod
     def _desde_fila(fila):
         return Cita(

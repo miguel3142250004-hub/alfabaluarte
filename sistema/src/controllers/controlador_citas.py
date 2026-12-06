@@ -63,6 +63,9 @@ class ControladorCitas:
     def listar_servicios(self):
         return self.repositorio_servicios.listar()
 
+    def listar_consultorios(self):
+        return self.repositorio.listar_consultorios()
+
     # ---------- validaciones ----------
 
     @staticmethod
