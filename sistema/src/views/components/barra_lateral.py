@@ -16,6 +16,7 @@ class BarraLateral(tk.Frame):
         super().__init__(padre, bg=COLORES["navy"], width=245)
         self.pack_propagate(False)
         self.botones = {}
+        self.barras = {}   # barra de 4 px de cada opción, solo se ve en la activa
         self.iconos = {}
 
         logo_bloque = tk.Frame(self, bg=COLORES["navy"])
@@ -64,8 +65,13 @@ class BarraLateral(tk.Frame):
         for clave, texto in opciones:
             self.iconos[clave] = _cargar_iconos(clave)
             icono = self.iconos[clave][0]
+            # cada opción va en su fila: [barra 4 px][botón]
+            fila = tk.Frame(self, bg=COLORES["navy"])
+            fila.pack(fill="x", padx=12, pady=3)
+            barra = tk.Frame(fila, width=4, bg=COLORES["navy"])
+            barra.pack(side="left", fill="y")
             boton = tk.Button(
-                self,
+                fila,
                 text=("   " + texto) if icono else texto,
                 image=icono or "",
                 compound="left",
@@ -82,8 +88,9 @@ class BarraLateral(tk.Frame):
                 padx=22, pady=13,
                 highlightthickness=0,
             )
-            boton.pack(fill="x", padx=12, pady=3)
+            boton.pack(side="left", fill="x", expand=True)
             self.botones[clave] = boton
+            self.barras[clave] = barra
 
         aviso = tk.Frame(
             self, bg="#1B304D",
@@ -110,9 +117,11 @@ class BarraLateral(tk.Frame):
                 boton.configure(bg=COLORES["navy_hover"], fg="white",
                                 font=FUENTES["menu_activo"],
                                 image=activo or "")
+                self.barras[clave].configure(bg=COLORES["acento_menu"])
             else:
                 boton.configure(bg=COLORES["navy"], fg="#C7D3E0",
                                 font=FUENTES["menu"], image=normal or "")
+                self.barras[clave].configure(bg=COLORES["navy"])
 
 
 def _cargar_iconos(clave):

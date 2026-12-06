@@ -13,9 +13,11 @@ COLORES = {
     "blanco": "#FFFFFF",            # tarjetas y cabecera
     "navy": "#14233B",              # azul marino: menú lateral
     "navy_hover": "#243D5D",        # azul marino más claro: botón activo del menú
-    "turquesa": "#16A394",          # color principal de la clínica
-    "turquesa_oscuro": "#118779",   # turquesa al presionar un botón
-    "turquesa_claro": "#E2F6F2",    # turquesa suave: etiquetas y selección
+    "turquesa": "#0F766E",          # color principal de la clínica
+    "turquesa_oscuro": "#0D6468",   # al presionar un botón
+    "turquesa_claro": "#E2F6F2",    # turquesa suave: etiquetas
+    "seleccion_fila": "#DCEEEF",    # fila seleccionada de las tablas
+    "acento_menu": "#14B8A6",       # barra de la opción activa del menú
     "texto": "#172B4D",             # texto principal (casi negro)
     "texto_secundario": "#748198",  # texto gris para descripciones
     "borde": "#E3EAF2",             # líneas finas alrededor de tarjetas
@@ -89,7 +91,7 @@ def configurar_estilos(ventana):
 
     estilo.map(
         "Treeview",
-        background = [("selected", COLORES["turquesa_claro"])],
+        background = [("selected", COLORES["seleccion_fila"])],
         foreground = [("selected", COLORES["texto"])],
     )
     estilo.map("Treeview.Heading", background = [("active", "#D8E1EB")])
