@@ -36,12 +36,12 @@ from src.views.components.selector_fecha_hora import (
     fecha_desde_texto,
 )
 from src.views.components.entrada_restringida import (
-    CARACTERES_CONSULTORIO,
     DIGITOS,
-    EntradaConsultorio,
     EntradaFecha,
     EntradaHora,
+    es_consultorio_parcial,
 )
+
 from src.models.cita import MODALIDADES, ESTADOS
 from src.controllers.controlador_citas import (
     ControladorCitas,
@@ -111,7 +111,10 @@ class PaginaCitas(PaginaBase):
             self.tabla.heading(clave, text=encabezados[clave], anchor="w")
             self.tabla.column(clave, width=anchos[clave], minwidth=55, anchor="w")
         self.tabla.bind("<Configure>", self._ajustar_columnas)
-
+        self.tabla.tag_configure("pendiente", foreground=COLORES["amarillo"])
+        self.tabla.tag_configure("confirmada", foreground=COLORES["verde"])
+        self.tabla.tag_configure("cancelada", foreground=COLORES["rojo"])
+        self.tabla.tag_configure("no_asistio", foreground=COLORES["rojo"])
         self.tabla.grid(row=1, column=0, sticky="nsew", padx=16, pady=(0, 8))
         self.tabla.bind("<<TreeviewSelect>>", self._seleccionar_fila)
 
@@ -259,7 +262,7 @@ class PaginaCitas(PaginaBase):
             profesional = personal.get(cita.id_personal)
             servicio = servicios.get(cita.id_servicio)
             self.tabla.insert(
-                "", "end", iid=str(cita.id_cita),
+                "", "end", iid=str(cita.id_cita), tags=(cita.estado,),
                 values=(
                     cita.numero,
                     paciente.nombre_completo if paciente else "—",
@@ -393,9 +396,14 @@ class PaginaCitas(PaginaBase):
         self.campo_hora = self._fila_entrada(
             interior, 10, "Hora de inicio * (HH:MM, 24h)", EntradaHora,
             DIGITOS + ":", boton=("Reloj", self._elegir_hora))
-        self.campo_consultorio = self._fila_entrada(
+        self.campo_consultorio = self._fila_combo_buscable(
             interior, 12, "Consultorio (opcional, ej. Psicoterapia A)",
-            EntradaConsultorio, CARACTERES_CONSULTORIO)
+            self.controlador.listar_consultorios())
+        self.campo_consultorio.configure(
+            validate="key",
+            validatecommand=(
+                self.campo_consultorio.register(es_consultorio_parcial), "%P"),
+        )
 
         self.variable_modalidad = tk.StringVar(value=MODALIDADES[0])
         self._fila_combo(interior, 14, "Modalidad", self.variable_modalidad,
@@ -516,6 +524,8 @@ class PaginaCitas(PaginaBase):
                 aviso = getattr(campo, "_aviso", None)
                 if aviso is not None:
                     ocultar_aviso(aviso)
+            self.campo_consultorio.establecer_opciones(
+                self.controlador.listar_consultorios())
             self._cargar_tabla()
             self._mostrar_mensaje(mensaje, COLORES["verde"])
         except (CampoVacio, DatoInvalido) as error:
