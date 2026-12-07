@@ -12,10 +12,11 @@ Este módulo solo debería estar disponible para el perfil Administración
 """
 
 import tkinter as tk
-from tkinter import ttk, messagebox, simpledialog
+from tkinter import ttk, simpledialog
 
 from src.views.pagina_base import PaginaBase
 from src.views.theme import COLORES, FUENTES, rayar_filas, marcar_estado
+from src.views.dialogos import confirmar_accion
 from src.views.components.encabezado_pagina import EncabezadoPagina
 from src.views.components.boton import Boton, BotonContorno
 from src.models.personal import PUESTOS, TIPOS_VINCULACION
@@ -275,11 +276,16 @@ class PaginaPersonal(PaginaBase):
         empleado = self.controlador.obtener_personal(self.id_seleccionado)
         if empleado is None:
             return
-        confirmar = messagebox.askyesno(
-            "Confirmar baja",
-            f"¿Seguro que deseas dar de baja a {empleado.nombre_completo}?\n"
-            "El registro no se borra: se marca como 'Baja' y queda en el "
-            "Historial de movimientos.",
+        confirmar = confirmar_accion(
+            self,
+            "Dar de baja",
+            f"¿Seguro que deseas dar de baja a {empleado.nombre_completo}?",
+            detalle=(
+                "El registro no se borra: se marca como 'Baja' y queda en el "
+                "Historial de movimientos."
+            ),
+            texto_confirmar="Dar de baja",
+            peligroso=True,
         )
         if not confirmar:
             return

@@ -10,6 +10,7 @@ import tkinter as tk
 from src.views.theme import COLORES, configurar_estilos
 from src.views.components.barra_lateral import BarraLateral
 from src.views.components.cabecera import Cabecera
+from src.views.dialogos import confirmar_accion
 
 # Importamos las CLASES de cada pantalla (todavía no se crea ningún objeto).
 from src.views.pagina_inicio import PaginaInicio
@@ -139,5 +140,14 @@ class VentanaPrincipal(tk.Tk):
 
 
     def cerrar_sesion(self):
+        confirmado = confirmar_accion(
+            self,
+            "Cerrar sesión",
+            "¿Estás seguro de que deseas cerrar sesión?",
+            texto_confirmar="Cerrar sesión",
+            peligroso=False,
+        )
+        if not confirmado:
+            return
         self.cerro_sesion = True
         self.destroy()

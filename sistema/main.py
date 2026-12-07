@@ -22,6 +22,17 @@ def _mostrar_error_inicio(mensaje):
     raiz.destroy()
 
 
+def _configurar_pantalla_completa(ventana):
+    ventana.attributes("-fullscreen", True)
+    ventana.bind(
+        "<F11>",
+        lambda e: ventana.attributes(
+            "-fullscreen", not ventana.attributes("-fullscreen")
+        ),
+    )
+    ventana.bind("<Escape>", lambda e: ventana.attributes("-fullscreen", False))
+
+
 def main():
     try:
         fabrica_conexiones = FabricaConexiones()
@@ -41,6 +52,7 @@ def main():
             break
 
         ventana = VentanaPrincipal(usuario, repositorios)
+        _configurar_pantalla_completa(ventana)
         ventana.mainloop()
 
         if not ventana.cerro_sesion:

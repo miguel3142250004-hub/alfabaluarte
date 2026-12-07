@@ -10,12 +10,28 @@ mediante una excepción (CampoVacio / DatoInvalido).
 """
 
 import tkinter as tk
-from tkinter import ttk, messagebox, simpledialog
+from tkinter import ttk, filedialog
 import calendar
 from datetime import datetime
 
 from src.views.pagina_base import PaginaBase
 from src.views.theme import COLORES, FUENTES, rayar_filas, marcar_estado
+from src.views.dialogos import (
+    confirmar_accion,
+    mostrar_mensaje,
+    pedir_formato_exportacion,
+    pedir_texto,
+)
+from src.utils.exportador import (
+    exportar_csv,
+    exportar_expediente_paciente_pdf,
+    exportar_pdf,
+    exportar_txt,
+)
+from src.utils.expediente import (
+    construir_expediente,
+    nombre_archivo_expediente,
+)
 from src.views.components.encabezado_pagina import EncabezadoPagina
 from src.views.components.aviso_campo import (
     crear_aviso,
@@ -97,6 +113,14 @@ class PaginaPacientes(PaginaBase):
             font=FUENTES["subtitulo"],
         ).grid(row=0, column=1, sticky="e")
 
+        BotonContorno(
+            barra_busqueda,
+            "Exportar",
+            self._exportar,
+            COLORES["turquesa"],
+            COLORES["turquesa_claro"],
+        ).grid(row=0, column=2, padx=(12, 0))
+
         columnas = ("folio", "nombre", "nacimiento", "telefono", "estatus")
         self.tabla = ttk.Treeview(
             contenedor,
@@ -125,6 +149,19 @@ class PaginaPacientes(PaginaBase):
         self.tabla.grid(row=1, column=0, sticky="nsew", padx=16, pady=(0, 16))
         self.tabla.bind("<<TreeviewSelect>>", self._seleccionar_fila)
 
+        self.etiqueta_sin_resultados = tk.Label(
+            contenedor,
+            text="No se encontraron registros con los filtros aplicados.",
+            bg=COLORES["blanco"],
+            fg="#64748B",
+            font=("Arial", 10),
+            anchor="w",
+        )
+        self.etiqueta_sin_resultados.grid(
+            row=2, column=0, sticky="w", padx=16, pady=(0, 14)
+        )
+        self.etiqueta_sin_resultados.grid_remove()
+
     def _cargar_tabla(self):
         for fila in self.tabla.get_children():
             self.tabla.delete(fila)
@@ -146,6 +183,11 @@ class PaginaPacientes(PaginaBase):
             marcar_estado(self.tabla, str(paciente.id_paciente),
                           paciente.esta_activo)
         rayar_filas(self.tabla)
+
+        if self.tabla.get_children():
+            self.etiqueta_sin_resultados.grid_remove()
+        else:
+            self.etiqueta_sin_resultados.grid()
 
     def _seleccionar_fila(self, _evento):
         seleccion = self.tabla.selection()
@@ -254,6 +296,14 @@ class PaginaPacientes(PaginaBase):
             COLORES["rojo"], COLORES["rojo_claro"],
         )
         boton_baja.grid(row=0, column=1, sticky="ew")
+
+        self.boton_expediente = BotonContorno(
+            botones, "Expediente PDF", self._exportar_expediente,
+            COLORES["turquesa_oscuro"], COLORES["turquesa_claro"],
+        )
+        self.boton_expediente.grid(
+            row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0)
+        )
 
     def _fila_texto(self, padre, fila, etiqueta):
         self._etiqueta_campo(padre, fila, etiqueta)
@@ -479,6 +529,117 @@ class PaginaPacientes(PaginaBase):
 
     # ---------------- acciones ----------------
 
+    def _descripcion_filtros(self):
+        filtro = self.entrada_busqueda.get().strip()
+        return f"Búsqueda: {filtro}" if filtro else "Sin filtros"
+
+    def _exportar(self):
+        filas = [
+            self.tabla.item(iid, "values")
+            for iid in self.tabla.get_children()
+        ]
+        if not filas:
+            mostrar_mensaje(
+                self,
+                "Sin registros para exportar",
+                "La tabla no tiene filas visibles con los filtros actuales.",
+                tipo="warning",
+            )
+            return
+
+        ruta = pedir_formato_exportacion(self, "Exportar pacientes")
+        if not ruta:
+            return
+
+        columnas = self.tabla["columns"]
+        encabezados = [self.tabla.heading(columna, "text") for columna in columnas]
+        subtitulo = self._descripcion_filtros()
+        try:
+            if ruta.lower().endswith(".csv"):
+                exportar_csv("Pacientes", subtitulo, encabezados, filas, ruta)
+            elif ruta.lower().endswith(".pdf"):
+                exportar_pdf("Pacientes", subtitulo, encabezados, filas, ruta)
+            else:
+                exportar_txt("Pacientes", subtitulo, encabezados, filas, ruta)
+        except OSError as error:
+            mostrar_mensaje(
+                self,
+                "No se pudo exportar",
+                str(error),
+                tipo="error",
+            )
+            return
+
+        mostrar_mensaje(
+            self,
+            "Exportación completada",
+            f"Archivo guardado en:\n{ruta}",
+            tipo="info",
+        )
+
+    def _exportar_expediente(self):
+        if self.id_seleccionado is None:
+            mostrar_mensaje(
+                self,
+                "Sin paciente seleccionado",
+                "Selecciona un paciente de la tabla para generar su "
+                "expediente clínico.",
+                tipo="warning",
+            )
+            return
+
+        paciente = self.controlador.obtener_paciente(self.id_seleccionado)
+        if paciente is None:
+            mostrar_mensaje(
+                self,
+                "Paciente no encontrado",
+                "Vuelve a seleccionar el paciente e inténtalo de nuevo.",
+                tipo="warning",
+            )
+            return
+
+        try:
+            datos, registros = construir_expediente(
+                self.app.repositorios, paciente
+            )
+        except Exception as error:
+            mostrar_mensaje(
+                self,
+                "No se pudo consultar el expediente",
+                str(error),
+                tipo="error",
+            )
+            return
+
+        ruta = filedialog.asksaveasfilename(
+            parent=self.winfo_toplevel(),
+            title="Guardar expediente en PDF",
+            defaultextension=".pdf",
+            filetypes=[("Documento PDF", "*.pdf")],
+            initialfile=nombre_archivo_expediente(paciente),
+        )
+        if not ruta:
+            return
+
+        try:
+            exportar_expediente_paciente_pdf(datos, registros, ruta)
+        except OSError as error:
+            mostrar_mensaje(
+                self,
+                "No se pudo generar el PDF",
+                str(error),
+                tipo="error",
+            )
+            return
+
+        mostrar_mensaje(
+            self,
+            "Expediente generado",
+            f"Se guardó el expediente de {paciente.nombre_completo} en:\n"
+            f"{ruta}",
+            tipo="info",
+        )
+
     def _nuevo_paciente(self):
         self.id_seleccionado = None
         for campo in (
@@ -512,9 +673,12 @@ class PaginaPacientes(PaginaBase):
                     fecha_texto,
                     telefono,
                 )
-                confirmar = messagebox.askyesno(
+                confirmar = confirmar_accion(
+                    self,
                     "Confirmar registro",
                     "¿Estás seguro de que quieres agregar al paciente?",
+                    texto_confirmar="Registrar",
+                    peligroso=False,
                 )
                 if not confirmar:
                     return
@@ -540,9 +704,12 @@ class PaginaPacientes(PaginaBase):
                     telefono,
                     fecha_texto,
                 )
-                confirmar = messagebox.askyesno(
+                confirmar = confirmar_accion(
+                    self,
                     "Confirmar actualización",
                     "¿Estás seguro de que quieres actualizar al paciente?",
+                    texto_confirmar="Actualizar",
+                    peligroso=False,
                 )
                 if not confirmar:
                     return
@@ -573,18 +740,28 @@ class PaginaPacientes(PaginaBase):
         paciente = self.controlador.obtener_paciente(self.id_seleccionado)
         if paciente is None:
             return
-        confirmar = messagebox.askyesno(
-            "Confirmar baja",
-            f"¿Seguro que deseas dar de baja a {paciente.nombre_completo}?\n"
-            "El registro no se borra: se marca como 'Baja' y queda en el "
-            "Historial de movimientos.",
+        confirmar = confirmar_accion(
+            self,
+            "Dar de baja",
+            f"¿Seguro que deseas dar de baja a {paciente.nombre_completo}?",
+            detalle=(
+                "El registro no se borra: se marca como 'Baja' y queda en el "
+                "Historial de movimientos."
+            ),
+            texto_confirmar="Dar de baja",
+            peligroso=True,
         )
         if not confirmar:
             return
-        motivo = simpledialog.askstring(
+        motivo = pedir_texto(
+            self,
             "Motivo de la baja",
             f"¿Por qué se da de baja a {paciente.nombre_completo}?",
-            parent=self,
+            detalle="El motivo quedará registrado en el Historial de movimientos.",
+            placeholder="Escribe el motivo...",
+            obligatorio=True,
+            texto_confirmar="Dar de baja",
+            peligroso=True,
         )
         if motivo is None:  # canceló el cuadro
             return

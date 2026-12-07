@@ -16,11 +16,17 @@ escribir letras ni símbolos).
 """
 
 import tkinter as tk
-from datetime import date
-from tkinter import ttk, messagebox, simpledialog
+from datetime import date, datetime, time
+from tkinter import ttk
 
 from src.views.pagina_base import PaginaBase
 from src.views.theme import COLORES, FUENTES, rayar_filas
+from src.views.dialogos import (
+    mostrar_mensaje,
+    pedir_formato_exportacion,
+    pedir_texto,
+)
+from src.utils.exportador import exportar_csv, exportar_pdf, exportar_txt
 from src.views.components.encabezado_pagina import EncabezadoPagina
 from src.views.components.aviso_campo import (
     crear_aviso,
@@ -50,6 +56,130 @@ from src.controllers.controlador_citas import (
 )
 
 
+MODO_ORDEN_NUMERO_DESC = "numero_desc"
+MODO_ORDEN_NUMERO_ASC = "numero_asc"
+MODO_ORDEN_FECHA_ASC = "fecha_asc"
+MODO_ORDEN_FECHA_DESC = "fecha_desc"
+
+MODOS_ORDEN = (
+    (MODO_ORDEN_NUMERO_DESC, "Orden: No. ↓"),
+    (MODO_ORDEN_NUMERO_ASC, "Orden: No. ↑"),
+    (MODO_ORDEN_FECHA_ASC, "Orden: Fecha ↑"),
+    (MODO_ORDEN_FECHA_DESC, "Orden: Fecha ↓"),
+)
+
+_FORMATOS_FECHA = ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%Y/%m/%d")
+_FORMATOS_HORA = ("%H:%M", "%H:%M:%S", "%I:%M %p", "%I:%M%p")
+
+
+def _entero_fecha(valor):
+    """Convierte date/datetime/string a un entero comparable, o None."""
+    if isinstance(valor, datetime):
+        return valor.date().toordinal()
+    if isinstance(valor, date):
+        return valor.toordinal()
+    if isinstance(valor, str):
+        texto = valor.strip()
+        if not texto:
+            return None
+        for formato in _FORMATOS_FECHA:
+            try:
+                return datetime.strptime(texto, formato).date().toordinal()
+            except ValueError:
+                continue
+        try:
+            return datetime.fromisoformat(texto).date().toordinal()
+        except ValueError:
+            return None
+    return None
+
+
+def _entero_hora(valor):
+    """Convierte time/datetime/string a segundos comparables, o None."""
+    if isinstance(valor, datetime):
+        return valor.hour * 3600 + valor.minute * 60 + valor.second
+    if isinstance(valor, time):
+        return valor.hour * 3600 + valor.minute * 60 + valor.second
+    if isinstance(valor, str):
+        texto = valor.strip()
+        if not texto:
+            return None
+        for formato in _FORMATOS_HORA:
+            try:
+                hora = datetime.strptime(texto, formato).time()
+                return hora.hour * 3600 + hora.minute * 60 + hora.second
+            except ValueError:
+                continue
+        try:
+            hora = datetime.fromisoformat(f"1970-01-01T{texto}").time()
+            return hora.hour * 3600 + hora.minute * 60 + hora.second
+        except ValueError:
+            return None
+    return None
+
+
+def _clave_orden_fecha(cita, descendente=False):
+    """Clave robusta para ordenar por fecha y hora sin lanzar TypeError.
+
+    Las citas sin fecha u hora válidas quedan siempre al final. En el modo
+    descendente solo se invierte la fecha: la hora dentro de un mismo día
+    sigue en orden ascendente.
+    """
+    fecha = _entero_fecha(getattr(cita, "fecha", None))
+    hora = _entero_hora(getattr(cita, "hora_inicio", None))
+    valor_fecha = 0
+    if fecha is not None:
+        valor_fecha = -fecha if descendente else fecha
+    return (
+        fecha is None,
+        valor_fecha,
+        hora is None,
+        hora if hora is not None else 0,
+    )
+
+
+def _numero_de_columna(cita):
+    """Número entero que muestra la columna ``No.`` del Treeview.
+
+    Se toma de ``cita.numero`` (el folio ya normalizado sin prefijo ni
+    ceros) para que el orden coincida exactamente con lo que ve el usuario.
+    Si el folio no fuera numérico, se usa ``id_cita`` como respaldo.
+    """
+    texto = str(getattr(cita, "numero", "")).strip()
+    if texto:
+        try:
+            return int(texto)
+        except ValueError:
+            pass
+    try:
+        return int(getattr(cita, "id_cita", 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _clave_orden_numero(cita, descendente=False):
+    numero = _numero_de_columna(cita)
+    return -numero if descendente else numero
+
+
+def ordenar_citas(citas, modo):
+    """Devuelve una copia ordenada según el modo activo de la Agenda."""
+    ordenadas = list(citas)
+    if modo == MODO_ORDEN_NUMERO_ASC:
+        ordenadas.sort(key=_clave_orden_numero)
+    elif modo == MODO_ORDEN_FECHA_ASC:
+        ordenadas.sort(key=_clave_orden_fecha)
+    elif modo == MODO_ORDEN_FECHA_DESC:
+        ordenadas.sort(key=lambda cita: _clave_orden_fecha(cita, descendente=True))
+    else:
+        # El estado inicial y cualquier valor desconocido ordenan por el
+        # número real de la columna No., de mayor a menor.
+        ordenadas.sort(
+            key=lambda cita: _clave_orden_numero(cita, descendente=True)
+        )
+    return ordenadas
+
+
 # HERENCIA: PaginaCitas es hija de PaginaBase (ver pagina_base.py).
 class PaginaCitas(PaginaBase):
 
@@ -63,6 +193,7 @@ class PaginaCitas(PaginaBase):
         )
         self.id_seleccionado = None
         self.id_editando = None  # cita cargada en el formulario para editar
+        self.modo_orden = MODO_ORDEN_NUMERO_DESC
         self._opciones_pacientes()
         self._opciones_personal()
 
@@ -118,8 +249,21 @@ class PaginaCitas(PaginaBase):
         self.tabla.grid(row=1, column=0, sticky="nsew", padx=16, pady=(0, 8))
         self.tabla.bind("<<TreeviewSelect>>", self._seleccionar_fila)
 
+        self.etiqueta_sin_resultados = tk.Label(
+            contenedor,
+            text="No se encontraron registros con los filtros aplicados.",
+            bg=COLORES["blanco"],
+            fg="#64748B",
+            font=("Arial", 10),
+            anchor="w",
+        )
+        self.etiqueta_sin_resultados.grid(
+            row=2, column=0, sticky="w", padx=16, pady=(0, 4)
+        )
+        self.etiqueta_sin_resultados.grid_remove()
+
         acciones = tk.Frame(contenedor, bg=COLORES["blanco"])
-        acciones.grid(row=2, column=0, sticky="ew", padx=16, pady=(0, 14))
+        acciones.grid(row=3, column=0, sticky="ew", padx=16, pady=(0, 14))
 
         self._acciones_en_una_fila = None
         self.botones_accion = [
@@ -140,6 +284,10 @@ class PaginaCitas(PaginaBase):
             self._boton_accion(
                 acciones, "Cancelar cita", COLORES["rojo"], COLORES["rojo_claro"],
                 self._cancelar_cita_seleccionada,
+            ),
+            self._boton_accion(
+                acciones, "Exportar", COLORES["turquesa"],
+                COLORES["turquesa_claro"], self._exportar,
             ),
         ]
         acciones.bind(
@@ -195,7 +343,7 @@ class PaginaCitas(PaginaBase):
         """Filtrar por fecha, profesional y/o paciente (pedido de la clínica)."""
         barra = tk.Frame(contenedor, bg=COLORES["blanco"])
         barra.grid(row=0, column=0, sticky="ew", padx=16, pady=(10, 8))
-        for columna, peso in ((0, 0), (1, 1), (2, 1), (3, 0)):
+        for columna, peso in ((0, 0), (1, 1), (2, 1), (3, 0), (4, 0)):
             barra.grid_columnconfigure(columna, weight=peso)
 
         for columna, texto in enumerate(
@@ -227,6 +375,17 @@ class PaginaCitas(PaginaBase):
         self._boton_mini(barra, "Limpiar", self._limpiar_filtros).grid(
             row=1, column=3, sticky="e")
 
+        self.boton_orden = self._boton_mini(
+            barra, dict(MODOS_ORDEN)[self.modo_orden], self._cambiar_orden)
+        self.boton_orden.grid(row=1, column=4, sticky="e", padx=(4, 0))
+
+    def _cambiar_orden(self):
+        claves = [clave for clave, _ in MODOS_ORDEN]
+        indice = claves.index(self.modo_orden) if self.modo_orden in claves else 0
+        self.modo_orden = claves[(indice + 1) % len(claves)]
+        self.boton_orden.cambiar_texto(dict(MODOS_ORDEN)[self.modo_orden])
+        self._cargar_tabla()
+
     def _boton_mini(self, padre, texto, comando):
         boton = BotonContorno(padre, texto, comando,
                               COLORES["texto_secundario"], COLORES["gris_claro"])
@@ -244,6 +403,13 @@ class PaginaCitas(PaginaBase):
         self._cargar_tabla()
 
     def _cargar_tabla(self):
+        # Guardar la selección actual para conservar el mismo iid al
+        # reordenar o recargar la tabla.
+        seleccion = self.tabla.selection()
+        iid_seleccionado = seleccion[0] if seleccion else None
+        if iid_seleccionado is None and self.id_seleccionado is not None:
+            iid_seleccionado = str(self.id_seleccionado)
+
         for fila in self.tabla.get_children():
             self.tabla.delete(fila)
         id_personal = self._mapa_personal.get(self.filtro_personal.valor_seleccionado())
@@ -255,6 +421,10 @@ class PaginaCitas(PaginaBase):
             # Mientras el usuario sigue escribiendo la fecha, simplemente
             # no filtramos por fecha todavía (no es un error que deba mostrarse).
             citas = self.controlador.listar_citas("", id_personal, id_paciente)
+        citas = ordenar_citas(
+            citas,
+            getattr(self, "modo_orden", MODO_ORDEN_NUMERO_DESC),
+        )
         pacientes, personal = self.controlador.nombres_para_tabla()
         servicios = {s.id_servicio: s for s in self.controlador.listar_servicios()}
         for cita in citas:
@@ -275,6 +445,16 @@ class PaginaCitas(PaginaBase):
                 ),
             )
         rayar_filas(self.tabla)
+
+        if iid_seleccionado is not None and self.tabla.exists(iid_seleccionado):
+            self.tabla.selection_set(iid_seleccionado)
+            self.tabla.focus(iid_seleccionado)
+            self.tabla.see(iid_seleccionado)
+
+        if self.tabla.get_children():
+            self.etiqueta_sin_resultados.grid_remove()
+        else:
+            self.etiqueta_sin_resultados.grid()
 
     def _seleccionar_fila(self, _evento):
         seleccion = self.tabla.selection()
@@ -540,12 +720,81 @@ class PaginaCitas(PaginaBase):
         self._mostrar_mensaje(f"Cita marcada como \"{nuevo_estado}\".", COLORES["verde"])
         self._cargar_tabla()
 
+    def _descripcion_filtros(self):
+        partes = []
+        fecha = self.entrada_fecha_filtro.get().strip()
+        if fecha:
+            partes.append(f"Fecha: {fecha}")
+        profesional = self.filtro_personal.valor_seleccionado()
+        if profesional:
+            partes.append(f"Profesional: {profesional}")
+        paciente = self.filtro_paciente.valor_seleccionado()
+        if paciente:
+            partes.append(f"Paciente: {paciente}")
+        if not partes:
+            partes.append("Sin filtros")
+        partes.append(
+            dict(MODOS_ORDEN).get(self.modo_orden, "Orden: No. ↓")
+        )
+        return " · ".join(partes)
+
+    def _exportar(self):
+        filas = [
+            self.tabla.item(iid, "values")
+            for iid in self.tabla.get_children()
+        ]
+        if not filas:
+            mostrar_mensaje(
+                self,
+                "Sin registros para exportar",
+                "La tabla no tiene filas visibles con los filtros actuales.",
+                tipo="warning",
+            )
+            return
+
+        ruta = pedir_formato_exportacion(self, "Exportar citas")
+        if not ruta:
+            return
+
+        columnas = self.tabla["columns"]
+        encabezados = [self.tabla.heading(columna, "text") for columna in columnas]
+        subtitulo = self._descripcion_filtros()
+        try:
+            if ruta.lower().endswith(".csv"):
+                exportar_csv("Citas", subtitulo, encabezados, filas, ruta)
+            elif ruta.lower().endswith(".pdf"):
+                exportar_pdf("Citas", subtitulo, encabezados, filas, ruta)
+            else:
+                exportar_txt("Citas", subtitulo, encabezados, filas, ruta)
+        except OSError as error:
+            mostrar_mensaje(
+                self,
+                "No se pudo exportar",
+                str(error),
+                tipo="error",
+            )
+            return
+
+        mostrar_mensaje(
+            self,
+            "Exportación completada",
+            f"Archivo guardado en:\n{ruta}",
+            tipo="info",
+        )
+
     def _cancelar_cita_seleccionada(self):
         if self.id_seleccionado is None:
             self._mostrar_mensaje("Selecciona una cita de la tabla primero.", COLORES["rojo"])
             return
-        motivo = simpledialog.askstring(
-            "Cancelar cita", "¿Cuál es el motivo de la cancelación?", parent=self,
+        motivo = pedir_texto(
+            self,
+            "Cancelar cita",
+            "¿Cuál es el motivo de la cancelación?",
+            detalle="El motivo quedará registrado en el historial de la cita.",
+            placeholder="Escribe el motivo...",
+            obligatorio=True,
+            texto_confirmar="Cancelar cita",
+            peligroso=True,
         )
         if motivo is None:
             return

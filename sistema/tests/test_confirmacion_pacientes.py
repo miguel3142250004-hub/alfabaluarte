@@ -147,7 +147,7 @@ class ConfirmacionVistaPacientesTests(unittest.TestCase):
     def test_confirmar_agregar_ejecuta_registro_una_vez(self):
         vista, controlador = crear_vista()
 
-        with patch.object(pagina_pacientes.messagebox, "askyesno", return_value=True):
+        with patch.object(pagina_pacientes, "confirmar_accion", return_value=True):
             PaginaPacientes._guardar(vista)
 
         controlador.validar_registro.assert_called_once()
@@ -158,7 +158,7 @@ class ConfirmacionVistaPacientesTests(unittest.TestCase):
     def test_rechazar_agregar_no_registra_ni_limpiar(self):
         vista, controlador = crear_vista()
 
-        with patch.object(pagina_pacientes.messagebox, "askyesno", return_value=False):
+        with patch.object(pagina_pacientes, "confirmar_accion", return_value=False):
             PaginaPacientes._guardar(vista)
 
         controlador.validar_registro.assert_called_once()
@@ -169,7 +169,7 @@ class ConfirmacionVistaPacientesTests(unittest.TestCase):
     def test_confirmar_actualizar_ejecuta_actualizacion_una_vez(self):
         vista, controlador = crear_vista(10)
 
-        with patch.object(pagina_pacientes.messagebox, "askyesno", return_value=True):
+        with patch.object(pagina_pacientes, "confirmar_accion", return_value=True):
             PaginaPacientes._guardar(vista)
 
         controlador.validar_actualizacion.assert_called_once()
@@ -179,7 +179,7 @@ class ConfirmacionVistaPacientesTests(unittest.TestCase):
     def test_rechazar_actualizar_no_modifica(self):
         vista, controlador = crear_vista(10)
 
-        with patch.object(pagina_pacientes.messagebox, "askyesno", return_value=False):
+        with patch.object(pagina_pacientes, "confirmar_accion", return_value=False):
             PaginaPacientes._guardar(vista)
 
         controlador.validar_actualizacion.assert_called_once()
@@ -189,7 +189,7 @@ class ConfirmacionVistaPacientesTests(unittest.TestCase):
     def test_actualizar_envia_el_sexo_elegido_en_el_formulario(self):
         vista, controlador = crear_vista(10)
 
-        with patch.object(pagina_pacientes.messagebox, "askyesno", return_value=True):
+        with patch.object(pagina_pacientes, "confirmar_accion", return_value=True):
             PaginaPacientes._guardar(vista)
 
         self.assertEqual(
@@ -200,7 +200,7 @@ class ConfirmacionVistaPacientesTests(unittest.TestCase):
         vista, controlador = crear_vista()
         controlador.validar_registro.side_effect = CampoVacio("nombre")
 
-        with patch.object(pagina_pacientes.messagebox, "askyesno") as confirmar:
+        with patch.object(pagina_pacientes, "confirmar_accion") as confirmar:
             PaginaPacientes._guardar(vista)
 
         confirmar.assert_not_called()
