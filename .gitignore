@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 sistema/.env
 sistema/connection.py
+sistema/build/connection.py
+temp_build/
+*.spec
