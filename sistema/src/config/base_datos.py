@@ -1,6 +1,7 @@
 import ast
 import os
 import shutil
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -16,7 +17,11 @@ class ErrorConexionBaseDatos(RuntimeError):
 
 
 def _leer_archivo_conexion(ruta=None, plantilla=None):
-    directorio = Path(__file__).resolve().parents[2]
+    if getattr(sys, "frozen", False):
+        # en el .exe, connection.py va junto al ejecutable
+        directorio = Path(sys.executable).resolve().parent
+    else:
+        directorio = Path(__file__).resolve().parents[2]
     if ruta is None:
         ruta = directorio / "connection.py"
     if plantilla is None:
